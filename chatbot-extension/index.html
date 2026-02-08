@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tableau AI Assistant</title>
+
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Fonts: Outfit (display) + Source Sans 3 + JetBrains Mono + Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Source+Sans+3:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
+
+    <!-- Tableau Extensions API -->
+    <script src="https://tableau.github.io/extensions-api/lib/tableau.extensions.1.latest.min.js"></script>
+
+    <style type="text/tailwindcss">
+      @theme {
+        --font-display: "Outfit", "Noto Sans JP", sans-serif;
+        --font-body: "Source Sans 3", "Noto Sans JP", sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+    </style>
+
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body class="bg-[#06060e] text-[#e8e8f0] min-h-screen font-body antialiased overflow-hidden">
+
+    <!-- Aceternity-style Background Beams -->
+    <div id="bg-beams" class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+      <div class="beam beam-1"></div>
+      <div class="beam beam-2"></div>
+      <div class="beam beam-3"></div>
+      <div class="beam beam-4"></div>
+      <div class="beam beam-5"></div>
+      <div class="beam beam-6"></div>
+      <!-- Noise texture overlay -->
+      <div class="absolute inset-0 noise-overlay"></div>
+      <!-- Radial gradient vignette -->
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#06060e_70%)]"></div>
+    </div>
+
+    <!-- Aceternity-style Aurora glow -->
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] pointer-events-none z-0 aurora-glow" aria-hidden="true"></div>
+
+    <div class="relative z-10 max-w-2xl mx-auto flex flex-col h-screen px-5 py-3">
+
+      <!-- Header -->
+      <header class="flex items-center gap-3 py-3 border-b border-white/[0.04] shrink-0">
+        <div class="relative group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 flex items-center justify-center backdrop-blur-sm border border-white/[0.06]">
+            <i data-lucide="bot-message-square" class="w-[18px] h-[18px] text-cyan-300"></i>
+          </div>
+          <!-- Sparkle particles around logo -->
+          <div class="sparkle-container" aria-hidden="true">
+            <span class="sparkle s1"></span>
+            <span class="sparkle s2"></span>
+            <span class="sparkle s3"></span>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-[15px] font-display font-semibold tracking-tight bg-gradient-to-r from-white via-cyan-200 to-violet-300 bg-clip-text text-transparent">
+            Tableau AI Assistant
+          </h1>
+          <p class="text-[10px] text-white/20 font-body tracking-wide">Powered by Tableau MCP</p>
+        </div>
+        <div class="ml-auto flex items-center gap-1">
+          <button
+            id="settings-btn"
+            type="button"
+            class="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-cyan-300/80 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer"
+            title="設定"
+          >
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+          <button
+            id="reset-btn"
+            type="button"
+            class="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-cyan-300/80 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer"
+            title="会話をリセット"
+          >
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages area -->
+      <div id="messages" class="flex-1 overflow-y-auto py-6 pr-2 space-y-5 scroll-smooth" role="log" aria-live="polite">
+
+        <!-- Welcome section (hidden after first message) -->
+        <div id="welcome" class="flex flex-col items-center justify-center h-full gap-5">
+          <!-- Aceternity-style animated icon with glow -->
+          <div class="relative">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 flex items-center justify-center border border-white/[0.06] welcome-icon-glow">
+              <i data-lucide="sparkles" class="w-8 h-8 text-cyan-400 welcome-icon-pulse"></i>
+            </div>
+            <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-500/20 to-violet-500/20 blur-xl opacity-0 welcome-glow-ring" aria-hidden="true"></div>
+          </div>
+          <div class="text-center space-y-2.5">
+            <h2 id="welcome-title" class="text-2xl font-display font-bold tracking-tight"></h2>
+            <p id="welcome-desc" class="text-sm text-white/30 max-w-sm leading-relaxed font-body"></p>
+          </div>
+          <!-- Aceternity-style feature cards -->
+          <div class="grid grid-cols-3 gap-3 mt-2 w-full max-w-md">
+            <div class="feature-card group">
+              <div class="feature-card-inner">
+                <i data-lucide="bar-chart-3" class="w-5 h-5 text-cyan-400/70 mb-2 group-hover:text-cyan-300 transition-colors"></i>
+                <span class="text-[11px] text-white/40 group-hover:text-white/60 transition-colors font-body">データ分析</span>
+              </div>
+              <div class="feature-card-border" aria-hidden="true"></div>
+            </div>
+            <div class="feature-card group">
+              <div class="feature-card-inner">
+                <i data-lucide="brain" class="w-5 h-5 text-violet-400/70 mb-2 group-hover:text-violet-300 transition-colors"></i>
+                <span class="text-[11px] text-white/40 group-hover:text-white/60 transition-colors font-body">AI インサイト</span>
+              </div>
+              <div class="feature-card-border" aria-hidden="true"></div>
+            </div>
+            <div class="feature-card group">
+              <div class="feature-card-inner">
+                <i data-lucide="zap" class="w-5 h-5 text-amber-400/70 mb-2 group-hover:text-amber-300 transition-colors"></i>
+                <span class="text-[11px] text-white/40 group-hover:text-white/60 transition-colors font-body">リアルタイム</span>
+              </div>
+              <div class="feature-card-border" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick prompts -->
+      <div id="chips" class="shrink-0 flex flex-wrap gap-2 pb-2">
+        <button class="chip" type="button" data-prompt="このダッシュボードを3つの要点で要約してください。">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          ダッシュボードを要約
+        </button>
+        <button class="chip" type="button" data-prompt="上位3つのKPIとその意味を説明してください。">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+          主要KPIを分析
+        </button>
+        <button class="chip" type="button" data-prompt="このデータから得られる重要なインサイトを教えてください。">
+          <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+          インサイトを発見
+        </button>
+      </div>
+
+      <!-- Composer with Aceternity Moving Border effect -->
+      <div class="shrink-0 pt-0 pb-3">
+        <div class="moving-border-container">
+          <div class="moving-border-track" aria-hidden="true">
+            <div class="moving-border-gradient"></div>
+          </div>
+          <form id="composer" class="relative flex items-end gap-2 rounded-2xl bg-[#0c0c18]/90 backdrop-blur-md p-2">
+            <label class="sr-only" for="prompt">メッセージ</label>
+            <textarea
+              id="prompt"
+              name="prompt"
+              rows="1"
+              placeholder="メッセージを入力..."
+              class="flex-1 bg-transparent resize-none text-sm leading-relaxed px-3 py-2.5 text-[#e8e8f0] placeholder:text-white/20 focus:outline-none max-h-40 font-body"
+            ></textarea>
+            <button
+              type="submit"
+              class="send-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed"
+              id="send-btn"
+            >
+              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+        <p class="text-[10px] text-white/15 text-center mt-2 font-body tracking-wide">Shift+Enter で改行 ・ Tableau MCP 搭載</p>
+      </div>
+
+    </div>
+
+    <!-- Settings Panel Overlay -->
+    <div id="settings-overlay" class="fixed inset-0 z-50 hidden">
+      <!-- Backdrop -->
+      <div id="settings-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+      <!-- Panel (slides in from right) -->
+      <div id="settings-panel" class="settings-panel absolute top-0 right-0 h-full w-full max-w-md bg-[#0a0a16]/95 backdrop-blur-xl border-l border-white/[0.04] flex flex-col">
+
+        <!-- Panel Header -->
+        <div class="shrink-0 flex items-center justify-between px-5 py-4 border-b border-white/[0.04]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/15 to-violet-500/15 flex items-center justify-center border border-white/[0.06]">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-cyan-400"></i>
+            </div>
+            <h2 class="text-sm font-display font-semibold tracking-tight text-white/90">設定</h2>
+          </div>
+          <button id="settings-close" type="button" class="w-7 h-7 rounded-lg flex items-center justify-center text-white/25 hover:text-white/60 hover:bg-white/[0.04] transition-all duration-200 cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Scrollable Content (fields rendered by JS from settingsSchema) -->
+        <div id="settings-content" class="flex-1 overflow-y-auto px-5 py-5 space-y-6 settings-scrollbar"></div>
+
+        <!-- Panel Footer -->
+        <div class="shrink-0 px-5 py-4 border-t border-white/[0.04] flex items-center gap-3">
+          <button id="settings-save" type="button" class="flex-1 h-9 rounded-xl font-display text-xs font-semibold tracking-wide transition-all duration-300 cursor-pointer bg-gradient-to-r from-cyan-500/80 to-violet-500/80 text-white hover:from-cyan-400 hover:to-violet-400 hover:shadow-[0_0_24px_rgba(34,211,238,0.2)]">
+            保存
+          </button>
+          <button id="settings-cancel" type="button" class="h-9 px-5 rounded-xl font-display text-xs font-medium tracking-wide text-white/40 hover:text-white/70 border border-white/[0.06] hover:border-white/[0.12] transition-all duration-200 cursor-pointer">
+            キャンセル
+          </button>
+        </div>
+
+        <!-- Save success toast -->
+        <div id="settings-toast" class="absolute bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-300 text-xs font-body opacity-0 pointer-events-none transition-all duration-300 translate-y-2 whitespace-nowrap">
+          <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>設定を保存しました</span>
+        </div>
+
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
