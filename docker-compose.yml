@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+      - "8080:8080"
+    volumes:
+      - .:/workspace:cached
+      - uv-cache:/root/.cache/uv
+    env_file:
+      - server/.env
+    environment:
+      - SERVER_SCRIPT_PATH=/opt/tableau-mcp/build/index.js
+    command: /workspace/scripts/start.sh
+
+volumes:
+  uv-cache:

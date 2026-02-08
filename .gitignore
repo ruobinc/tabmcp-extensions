@@ -1,0 +1,11 @@
+bk/
+template/
+
+# HTTPサーバーのログとPIDファイル
+chatbot-extension/http-server.log
+chatbot-extension/http-server.pid
+
+.playwright-mcp/
+.claude/
+work/
+plan/

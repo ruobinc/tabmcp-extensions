@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://www.tableau.com/xml/extension_manifest" manifest-version="0.1">
+  <dashboard-extension id="com.tabmcp.chatbot" extension-version="0.1.0">
+
+    <!-- 1) 必須：default-locale を先頭に -->
+    <default-locale>ja_JP</default-locale>
+
+    <!-- 2) name/description は resource-id 方式が公式サンプルに近く安全 -->
+    <name resource-id="ext_name" />
+    <description resource-id="ext_desc" />
+
+    <author name="Ruobin Chang" organization="Salesforce" email="ruobin.chang@salesforce.com" website="https://github.com/ruobinc" />
+    <min-api-version>1.0</min-api-version>
+
+    <source-location>
+      <url>http://localhost:8080</url>
+    </source-location>
+
+    <!-- 3) permissions を使うなら icon を入れて、その直後に permissions -->
+    <icon></icon>
+
+    <permissions>
+      <permission>full data</permission>
+    </permissions>
+
+  </dashboard-extension>
+
+  <resources>
+    <resource id="ext_name">
+      <text locale="ja_JP">Tableau MCP Extension Demo</text>
+      <!-- <text locale="en_US">Tableau MCP Extension Demo</text> -->
+    </resource>
+    <resource id="ext_desc">
+      <text locale="ja_JP">Tableau Desktop向けAIチャットボット拡張機能のデモンストレーション</text>
+      <!-- <text locale="en_US">AI chatbot extension demo for Tableau Desktop</text> -->
+    </resource>
+  </resources>
+</manifest>
