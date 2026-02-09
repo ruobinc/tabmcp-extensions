@@ -28,7 +28,8 @@ async def chat(request: ChatRequest) -> ChatResponse:
             "timestamp": request.timestamp,
             "aws_region": request.aws_region,
             "bedrock_model_id": request.bedrock_model_id,
-            "max_tokens": request.max_tokens
+            "max_tokens": request.max_tokens,
+            "tableau_context": request.tableau_context.model_dump() if request.tableau_context else None
         }
     )
 
@@ -70,8 +71,16 @@ async def chat(request: ChatRequest) -> ChatResponse:
             for msg in request.messages
         ]
 
+        # Tableauコンテキストを辞書に変換
+        tableau_context = None
+        if request.tableau_context:
+            tableau_context = {
+                "dashboard_name": request.tableau_context.dashboard_name,
+                "worksheet_names": request.tableau_context.worksheet_names,
+            }
+
         # mcp_serviceで全ての処理を実行
-        response_text = await mcp_service.process_chat_with_history(bedrock_messages)
+        response_text = await mcp_service.process_chat_with_history(bedrock_messages, tableau_context=tableau_context)
         duration = time.time() - start_time
 
         logger.info(

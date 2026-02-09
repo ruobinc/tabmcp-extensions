@@ -6,7 +6,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from .bedrock_service import BedrockService
 from ..config.settings import Settings, TableauSettings
-from ..config.prompts import MCP_SYSTEM_PROMPT, SIMPLE_CHAT_FALLBACK_PROMPT, TABLEAU_ANALYSIS_FALLBACK_PROMPT
+from ..config.prompts import MCP_SYSTEM_PROMPT, SIMPLE_CHAT_FALLBACK_PROMPT, TABLEAU_ANALYSIS_FALLBACK_PROMPT, build_tableau_context_prompt
 from ..core.exceptions import MCPConnectionError, BedrockError
 from ..core.response_utils import extract_text_from_response, format_tool_execution_log, create_error_message
 from ..core.logging import get_mcp_logger
@@ -141,7 +141,7 @@ class MCPService:
             )
             raise MCPConnectionError(f"Tool execution failed for {tool_name}: {str(e)}")
 
-    async def process_chat_with_history(self, messages: List[Dict[str, Any]]) -> str:
+    async def process_chat_with_history(self, messages: List[Dict[str, Any]], tableau_context: Optional[Dict[str, Any]] = None) -> str:
         """チャット履歴を含むクエリ処理"""
         start_time = time.time()
         message_count = len(messages)
@@ -152,7 +152,7 @@ class MCPService:
 
         try:
             if self._is_connected:
-                result = await self._process_query_with_tools(messages)
+                result = await self._process_query_with_tools(messages, tableau_context=tableau_context)
             else:
                 # MCP未接続時のフォールバック
                 result = await self._simple_chat_fallback(messages)
@@ -171,7 +171,7 @@ class MCPService:
             )
             raise
 
-    async def _process_query_with_tools(self, messages: List[Dict[str, Any]]) -> str:
+    async def _process_query_with_tools(self, messages: List[Dict[str, Any]], tableau_context: Optional[Dict[str, Any]] = None) -> str:
         """Process a query using Claude and available tools with conversation history"""
         final_text = []
 
@@ -188,6 +188,14 @@ class MCPService:
                 MCP_SYSTEM_PROMPT if available_tools
                 else TABLEAU_ANALYSIS_FALLBACK_PROMPT
             )
+
+            # Tableauコンテキストがある場合、システムプロンプトに追加
+            if tableau_context:
+                context_prompt = build_tableau_context_prompt(
+                    dashboard_name=tableau_context["dashboard_name"],
+                    worksheet_names=tableau_context["worksheet_names"]
+                )
+                system_prompt = system_prompt + "\n" + context_prompt
 
             response = self.bedrock_service.create_message(
                 messages=messages,

@@ -29,7 +29,6 @@ MCP_SYSTEM_PROMPT = """
    **判断に迷う場合**：
    簡潔な情報提供を優先し、必要に応じて「より詳細な分析をご希望でしたらお知らせください」と追加分析を提案する
 
-5. もしユーザーから'このビュー'や'このダッシュボード'と質問する際に、'get-view-data'を使い、view IDが'af5b3169-87d9-4391-93b3-f907a1c66f87'のデータを使って分析してください
 """
 
 # ダッシュボード生成用ベースプロンプト
@@ -125,6 +124,29 @@ CHART_SYSTEM_PROMPT = """
 - Chart.jsのresponsive設定でサイズが異常に大きくならないよう注意
 - チャートコンテナのCSS高さは300px-400px範囲に設定
 """
+
+def build_tableau_context_prompt(dashboard_name: str, worksheet_names: list[str]) -> str:
+    """Tableauコンテキスト情報からシステムプロンプト補足を生成"""
+    worksheets_str = ", ".join(worksheet_names)
+    return f"""
+【Tableau用語の定義（公式）】
+- ワークブック（Workbook）: 1つ以上のシートの集合。最上位の入れ物
+- シート（Sheet）: ワークブック内の要素の総称。ワークシート・ダッシュボード・ストーリーの3種類がある
+- ワークシート（Worksheet）: データの単一ビュー。分析の基本単位
+- ダッシュボード（Dashboard）: 複数のワークシートからのビューを1つの画面にまとめたもの
+- ビュー（View）: Tableau Server上にパブリッシュされたシートのこと。ワークシートもダッシュボードも、パブリッシュされるとビューになる
+
+【現在ユーザーが開いているTableauダッシュボード】
+- ダッシュボード名: {dashboard_name}
+- ダッシュボード内のワークシート: {worksheets_str}
+
+【ユーザーが「このビュー」「このダッシュボード」「このデータ」と言った場合の手順】
+1. まず list-views でダッシュボード名を検索: filter: "name:eq:{dashboard_name}"
+2. ヒットしたらそのviewIdで get-view-data を実行してデータを取得・分析
+3. ヒットしない場合はワイルドカードで再検索: filter: "name:eq:*{dashboard_name}*"
+4. それでもヒットしない場合は、ワークシート名で個別に検索を試みる
+"""
+
 
 # フォールバック用プロンプト
 SIMPLE_CHAT_FALLBACK_PROMPT = "あなたは親切なAIアシスタントです。ユーザーの質問に日本語で答えてください。"

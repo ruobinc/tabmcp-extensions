@@ -37,6 +37,11 @@ export async function getChatReply({ message, context = {} }) {
     tableau_connected_app_secret_value: settings.tableauConnectedAppSecretValue || null,
     tableau_pat_name: settings.tableauPatName || null,
     tableau_pat_value: settings.tableauPatValue || null,
+    // Tableauダッシュボードコンテキスト
+    tableau_context: context.source === "tableau" ? {
+      dashboard_name: context.dashboard,
+      worksheet_names: context.worksheets || []
+    } : null,
   };
 
   console.log("FastAPI Request:", {

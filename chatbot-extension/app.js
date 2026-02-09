@@ -240,7 +240,8 @@ async function initTableau() {
     await tableau.extensions.initializeAsync();
     const dashboard = tableau.extensions.dashboardContent?.dashboard;
     const name = dashboard ? dashboard.name : "Unknown dashboard";
-    state.context = { source: "tableau", dashboard: name };
+    const worksheets = dashboard ? dashboard.worksheets.map(ws => ws.name) : [];
+    state.context = { source: "tableau", dashboard: name, worksheets };
     return { context: `Dashboard: ${name}` };
   } catch (error) {
     console.error("Tableau initialization error:", error);
