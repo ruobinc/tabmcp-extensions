@@ -7,6 +7,11 @@ class ChatMessage(BaseModel):
     content: str
 
 
+class TableauContext(BaseModel):
+    dashboard_name: str
+    worksheet_names: List[str] = []
+
+
 class ChatRequest(BaseModel):
     messages: List[ChatMessage]
     timestamp: str
@@ -25,6 +30,8 @@ class ChatRequest(BaseModel):
     tableau_connected_app_secret_value: Optional[str] = None
     tableau_pat_name: Optional[str] = None
     tableau_pat_value: Optional[str] = None
+    # Tableauダッシュボードコンテキスト
+    tableau_context: Optional[TableauContext] = None
 
     @field_validator('max_tokens')
     @classmethod
