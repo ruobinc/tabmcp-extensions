@@ -1,295 +1,67 @@
-import { getChatReply, resetConversation } from "./chatService.js";
-import { initSettingsPanel } from "./settingsManager.js";
+/**
+ * ボタンUI — Extensionゾーンに表示し、クリックでチャットダイアログを開く
+ */
 
-const messagesEl = document.getElementById("messages");
-const composerEl = document.getElementById("composer");
-const promptEl = document.getElementById("prompt");
-const chipsEl = document.getElementById("chips");
-const welcomeEl = document.getElementById("welcome");
-const sendBtn = document.getElementById("send-btn");
-const resetBtn = document.getElementById("reset-btn");
+const chatBtn = document.getElementById("chat-btn");
+const statusEl = document.getElementById("status");
 
-const state = {
-  history: [],
-  context: {},
-  welcomeVisible: true,
-  sending: false
-};
-
-/* ==========================================================================
-   Aceternity Text Generate Effect
-   ========================================================================== */
-
-function textGenerateEffect(element, text, baseDelay = 0) {
-  element.innerHTML = "";
-  const words = text.split(" ");
-  words.forEach((word, i) => {
-    const span = document.createElement("span");
-    span.className = "text-gen-word";
-    span.textContent = word;
-    span.style.animationDelay = `${baseDelay + i * 0.06}s`;
-    element.appendChild(span);
-    if (i < words.length - 1) {
-      element.appendChild(document.createTextNode(" "));
-    }
-  });
-}
-
-function initWelcomeAnimations() {
-  const titleEl = document.getElementById("welcome-title");
-  const descEl = document.getElementById("welcome-desc");
-  if (titleEl) {
-    textGenerateEffect(titleEl, "Tableau AI Assistant", 0.2);
-  }
-  if (descEl) {
-    textGenerateEffect(descEl, "ダッシュボードのデータ分析、KPIの要約、インサイトの発見をお手伝いします。", 0.8);
-  }
-}
-
-/* ==========================================================================
-   Core UI Functions
-   ========================================================================== */
-
-function hideWelcome() {
-  if (!state.welcomeVisible) return;
-  state.welcomeVisible = false;
-  if (welcomeEl) {
-    welcomeEl.style.transition = "opacity 0.3s ease, transform 0.3s ease";
-    welcomeEl.style.opacity = "0";
-    welcomeEl.style.transform = "translateY(-10px)";
-    setTimeout(() => {
-      welcomeEl.style.display = "none";
-    }, 300);
-  }
-}
-
-function addMessage(role, text) {
-  hideWelcome();
-
-  const wrapper = document.createElement("div");
-  wrapper.className = `flex ${role === "user" ? "justify-end" : "justify-start"} animate-message-in`;
-
-  const row = document.createElement("div");
-  row.className = `flex items-start gap-3 max-w-[85%] ${role === "user" ? "flex-row-reverse" : ""}`;
-
-  // Avatar
-  const avatar = document.createElement("div");
-  if (role === "bot") {
-    avatar.className = "bot-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>';
-  } else {
-    avatar.className = "user-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="user" class="w-3.5 h-3.5 text-indigo-300"></i>';
-  }
-  row.appendChild(avatar);
-
-  // Bubble
-  const bubble = document.createElement("div");
-  if (role === "bot") {
-    bubble.className = "bot-message prose-dark";
-
-    if (window.marked && window.DOMPurify) {
-      marked.setOptions({
-        breaks: true,
-        gfm: true,
-        headerIds: false,
-        mangle: false
-      });
-
-      const rawHtml = marked.parse(text);
-      const cleanHtml = DOMPurify.sanitize(rawHtml, {
-        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'code', 'pre', 'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
-        ALLOWED_ATTR: ['href', 'target', 'rel', 'class']
-      });
-      bubble.innerHTML = cleanHtml;
-    } else {
-      bubble.textContent = text;
-    }
-  } else {
-    bubble.className = "user-bubble";
-    bubble.textContent = text;
-  }
-
-  row.appendChild(bubble);
-  wrapper.appendChild(row);
-  messagesEl.appendChild(wrapper);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [wrapper] });
-  }
-
-  state.history.push({ role, text });
-  return wrapper;
-}
-
-function addThinking() {
-  hideWelcome();
-
-  const wrapper = document.createElement("div");
-  wrapper.className = "flex justify-start animate-message-in";
-
-  const row = document.createElement("div");
-  row.className = "flex items-start gap-3";
-
-  const avatar = document.createElement("div");
-  avatar.className = "bot-avatar mt-0.5";
-  avatar.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>';
-
-  const dots = document.createElement("div");
-  dots.className = "flex items-center gap-1.5 py-3 px-1";
-  for (let i = 0; i < 3; i++) {
-    const dot = document.createElement("span");
-    dot.className = "typing-dot";
-    dots.appendChild(dot);
-  }
-
-  row.appendChild(avatar);
-  row.appendChild(dots);
-  wrapper.appendChild(row);
-  messagesEl.appendChild(wrapper);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [wrapper] });
-  }
-
-  return wrapper;
-}
-
-function autoResize() {
-  promptEl.style.height = "auto";
-  promptEl.style.height = `${promptEl.scrollHeight}px`;
-}
-
-function updateSendButton() {
-  const hasText = promptEl.value.trim().length > 0;
-  sendBtn.disabled = !hasText || state.sending;
-}
-
-function setSending(value) {
-  state.sending = value;
-  promptEl.disabled = value;
-  updateSendButton();
-}
-
-async function handleSend(text) {
-  const trimmed = text.trim();
-  if (!trimmed || state.sending) return;
-
-  setSending(true);
-  addMessage("user", trimmed);
-  promptEl.value = "";
-  autoResize();
-
-  const thinkingEl = addThinking();
-
-  try {
-    const reply = await getChatReply({
-      message: trimmed,
-      context: state.context
-    });
-
-    thinkingEl.remove();
-    addMessage("bot", reply);
-  } catch (error) {
-    thinkingEl.remove();
-    console.error("Chat error:", error);
-
-    let errorMessage = "エラーが発生しました。";
-    if (error.message.includes("500")) {
-      errorMessage = "サーバーエラーが発生しました。FastAPIサーバーのログを確認してください。";
-    } else if (error.message.includes("404")) {
-      errorMessage = "FastAPIサーバーに接続できません。サーバーが起動しているか確認してください。";
-    } else if (error.message.includes("Failed to fetch")) {
-      errorMessage = "FastAPIサーバーに接続できません。http://localhost:8000 で起動しているか確認してください。";
-    } else if (error.message.includes("network")) {
-      errorMessage = "ネットワークエラーが発生しました。接続を確認してください。";
-    }
-
-    addMessage("bot", errorMessage);
-  } finally {
-    setSending(false);
-    promptEl.focus();
-  }
-}
-
-function handleReset() {
-  resetConversation();
-  state.history = [];
-  state.welcomeVisible = true;
-
-  messagesEl.innerHTML = "";
-  if (welcomeEl) {
-    welcomeEl.style.display = "";
-    welcomeEl.style.opacity = "1";
-    welcomeEl.style.transform = "none";
-    messagesEl.appendChild(welcomeEl);
-    initWelcomeAnimations();
-  }
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [messagesEl] });
-  }
-}
+let tableauContext = {};
+let dialogOpen = false;
 
 async function initTableau() {
-  if (!window.tableau || !tableau.extensions) return {};
+  if (!window.tableau || !tableau.extensions) {
+    statusEl.textContent = "Tableau未接続（ブラウザモード）";
+    return;
+  }
 
   try {
     await tableau.extensions.initializeAsync();
     const dashboard = tableau.extensions.dashboardContent?.dashboard;
-    const name = dashboard ? dashboard.name : "Unknown dashboard";
+    const name = dashboard ? dashboard.name : "Unknown";
     const worksheets = dashboard ? dashboard.worksheets.map(ws => ws.name) : [];
-    state.context = { source: "tableau", dashboard: name, worksheets };
-    return { context: `Dashboard: ${name}` };
+    tableauContext = { source: "tableau", dashboard: name, worksheets };
+    statusEl.textContent = `Dashboard: ${name}`;
   } catch (error) {
     console.error("Tableau initialization error:", error);
-    return {};
+    statusEl.textContent = "Tableau初期化エラー";
   }
 }
 
-function bindEvents() {
-  composerEl.addEventListener("submit", (event) => {
-    event.preventDefault();
-    handleSend(promptEl.value);
-  });
+function openChatDialog() {
+  if (dialogOpen) return;
+  if (!window.tableau || !tableau.extensions || !tableau.extensions.ui) {
+    // Extensions API未接続時 — 直接ダイアログページを新タブで開く
+    window.open("./chat-dialog.html", "_blank", "width=520,height=720");
+    return;
+  }
 
-  promptEl.addEventListener("input", () => {
-    autoResize();
-    updateSendButton();
-  });
+  dialogOpen = true;
+  const payload = JSON.stringify(tableauContext);
 
-  promptEl.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      handleSend(promptEl.value);
+  tableau.extensions.ui.displayDialogAsync(
+    "./chat-dialog.html",
+    payload,
+    { width: 500, height: 700, dialogStyle: tableau.DialogStyle.Modeless }
+  ).then(() => {
+    dialogOpen = false;
+  }).catch((error) => {
+    dialogOpen = false;
+    if (error.errorCode === tableau.ErrorCodes.DialogClosedByUser) {
+      console.log("ダイアログが閉じられた");
+    } else {
+      console.error("Dialog error:", error);
     }
   });
-
-  chipsEl.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      handleSend(chip.dataset.prompt || "");
-    });
-  });
-
-  resetBtn.addEventListener("click", handleReset);
 }
 
-async function init() {
-  bindEvents();
-  autoResize();
-  updateSendButton();
-  initSettingsPanel();
+function init() {
+  chatBtn.addEventListener("click", openChatDialog);
 
   if (window.lucide) {
     lucide.createIcons();
   }
 
-  // Aceternity Text Generate Effect on welcome
-  initWelcomeAnimations();
-
-  await initTableau();
+  initTableau();
 }
 
 window.addEventListener("DOMContentLoaded", init);
