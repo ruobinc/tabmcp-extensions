@@ -841,6 +841,27 @@ select.settings-input option {
   100% { transform: rotate(90deg); }
 }
 
+/* ==========================================================================
+   Launch Button (Button UI for Extension Zone)
+   ========================================================================== */
+
+.launch-btn {
+  background: rgba(12, 12, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+.launch-btn:hover {
+  border-color: rgba(34, 211, 238, 0.15);
+  background: rgba(18, 18, 42, 0.9);
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.06);
+  transform: translateY(-1px);
+}
+
+.launch-btn:active {
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .beam,
   .sparkle,

@@ -10,7 +10,7 @@
     <description resource-id="ext_desc" />
 
     <author name="Ruobin Chang" organization="Salesforce" email="ruobin.chang@salesforce.com" website="https://github.com/ruobinc" />
-    <min-api-version>1.0</min-api-version>
+    <min-api-version>1.10</min-api-version>
 
     <source-location>
       <url>http://localhost:8080</url>
