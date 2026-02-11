@@ -896,3 +896,337 @@ select.settings-input option {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Light Theme
+   ========================================================================== */
+
+[data-theme="light"] {
+  --color-bg: #f8f9fc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f1f5;
+  --color-cyan: #0891b2;
+  --color-violet: #7c3aed;
+  --color-text: #1e1e2e;
+}
+
+/* --- Background effects: suppress or soften --- */
+
+[data-theme="light"] .beam {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+[data-theme="light"] .aurora-glow {
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    rgba(8, 145, 178, 0.04) 0%,
+    rgba(124, 58, 237, 0.03) 30%,
+    transparent 60%
+  );
+}
+
+[data-theme="light"] .noise-overlay {
+  opacity: 0;
+}
+
+/* Vignette: adapt to light bg */
+[data-theme="light"] #bg-beams > div:last-child {
+  background: radial-gradient(ellipse at center, transparent 0%, var(--color-bg) 70%);
+}
+
+/* --- Header --- */
+
+[data-theme="light"] header {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] header h1 {
+  background-image: linear-gradient(to right, #1e1e2e, #0891b2, #7c3aed);
+}
+
+[data-theme="light"] header p {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] #settings-btn,
+[data-theme="light"] #reset-btn,
+[data-theme="light"] #theme-btn {
+  color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] #settings-btn:hover,
+[data-theme="light"] #reset-btn:hover,
+[data-theme="light"] #theme-btn:hover {
+  color: var(--color-cyan);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* --- Welcome section --- */
+
+[data-theme="light"] .welcome-icon-glow {
+  box-shadow: 0 0 40px rgba(8, 145, 178, 0.06), 0 0 80px rgba(124, 58, 237, 0.03);
+}
+
+[data-theme="light"] #welcome p {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+/* --- Feature cards --- */
+
+[data-theme="light"] .feature-card-inner {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="light"] .feature-card:hover .feature-card-inner {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+[data-theme="light"] .feature-card-border {
+  background: conic-gradient(
+    from var(--border-angle, 0deg),
+    transparent 60%,
+    rgba(8, 145, 178, 0.2) 80%,
+    rgba(124, 58, 237, 0.2) 90%,
+    transparent 100%
+  );
+}
+
+[data-theme="light"] .feature-card span {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .feature-card:hover span {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+/* --- Chips --- */
+
+[data-theme="light"] .chip {
+  background: var(--color-surface);
+  border-color: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .chip:hover {
+  border-color: rgba(8, 145, 178, 0.2);
+  color: rgba(0, 0, 0, 0.75);
+  box-shadow: 0 4px 20px rgba(8, 145, 178, 0.08);
+}
+
+[data-theme="light"] .chip::before {
+  background: linear-gradient(135deg, rgba(8, 145, 178, 0.04), rgba(124, 58, 237, 0.04));
+}
+
+/* --- Composer --- */
+
+[data-theme="light"] .moving-border-gradient {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    transparent 70%,
+    rgba(8, 145, 178, 0.25) 80%,
+    rgba(124, 58, 237, 0.25) 90%,
+    transparent 100%
+  );
+}
+
+[data-theme="light"] .moving-border-container:focus-within .moving-border-gradient {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    transparent 60%,
+    rgba(8, 145, 178, 0.4) 75%,
+    rgba(124, 58, 237, 0.4) 85%,
+    rgba(236, 72, 153, 0.2) 92%,
+    transparent 100%
+  );
+}
+
+[data-theme="light"] #composer {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] #composer textarea {
+  color: var(--color-text);
+}
+
+[data-theme="light"] #composer textarea::placeholder {
+  color: rgba(0, 0, 0, 0.25);
+}
+
+/* Footer hint */
+[data-theme="light"] .moving-border-container ~ p {
+  color: rgba(0, 0, 0, 0.25);
+}
+
+/* --- Scrollbar --- */
+
+[data-theme="light"] #messages::-webkit-scrollbar-thumb {
+  background: rgba(8, 145, 178, 0.12);
+}
+
+[data-theme="light"] #messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(8, 145, 178, 0.25);
+}
+
+/* --- Message bubbles --- */
+
+[data-theme="light"] .user-bubble {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.10));
+  border-color: rgba(139, 92, 246, 0.1);
+  color: var(--color-text);
+}
+
+[data-theme="light"] .bot-message {
+  color: rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="light"] .bot-avatar {
+  background: linear-gradient(135deg, rgba(8, 145, 178, 0.1), rgba(124, 58, 237, 0.1));
+  border-color: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .user-avatar {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.08));
+  border-color: rgba(0, 0, 0, 0.04);
+}
+
+/* --- Prose / Markdown --- */
+
+[data-theme="light"] .prose-dark h1,
+[data-theme="light"] .prose-dark h2,
+[data-theme="light"] .prose-dark h3,
+[data-theme="light"] .prose-dark h4,
+[data-theme="light"] .prose-dark h5,
+[data-theme="light"] .prose-dark h6 {
+  color: var(--color-text);
+}
+
+[data-theme="light"] .prose-dark strong {
+  color: var(--color-text);
+}
+
+[data-theme="light"] .prose-dark code {
+  background: rgba(8, 145, 178, 0.06);
+  border-color: rgba(8, 145, 178, 0.1);
+  color: var(--color-cyan);
+}
+
+[data-theme="light"] .prose-dark pre {
+  background: var(--color-surface-2);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .prose-dark pre::before {
+  background: linear-gradient(90deg, transparent, rgba(8, 145, 178, 0.15), rgba(124, 58, 237, 0.15), transparent);
+}
+
+[data-theme="light"] .prose-dark pre code {
+  color: #374151;
+}
+
+[data-theme="light"] .prose-dark li::marker {
+  color: rgba(8, 145, 178, 0.5);
+}
+
+[data-theme="light"] .prose-dark blockquote {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .prose-dark a {
+  color: var(--color-cyan);
+  border-bottom-color: rgba(8, 145, 178, 0.2);
+}
+
+[data-theme="light"] .prose-dark a:hover {
+  color: #06b6d4;
+  border-bottom-color: rgba(8, 145, 178, 0.5);
+}
+
+[data-theme="light"] .prose-dark hr {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.08), transparent);
+}
+
+[data-theme="light"] .prose-dark th,
+[data-theme="light"] .prose-dark td {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .prose-dark th {
+  background: rgba(8, 145, 178, 0.04);
+  color: var(--color-text);
+}
+
+/* --- Settings panel --- */
+
+[data-theme="light"] #settings-panel {
+  background: rgba(248, 249, 252, 0.97);
+  border-left-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] #settings-panel .border-b,
+[data-theme="light"] #settings-panel .border-t {
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] #settings-panel h2 {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] #settings-close {
+  color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] #settings-close:hover {
+  color: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .settings-label {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="light"] .settings-input {
+  color: rgba(0, 0, 0, 0.8);
+  background: var(--color-surface);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .settings-input::placeholder {
+  color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .settings-input:focus {
+  border-color: rgba(8, 145, 178, 0.3);
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.08);
+}
+
+[data-theme="light"] select.settings-input option {
+  background: var(--color-surface);
+  color: rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="light"] .settings-eye-btn {
+  color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .settings-eye-btn:hover {
+  color: rgba(8, 145, 178, 0.6);
+}
+
+[data-theme="light"] .settings-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.1);
+}
+
+[data-theme="light"] #settings-content .h-px {
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.06), transparent) !important;
+}
+
+[data-theme="light"] #settings-content h3 {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] #settings-backdrop {
+  background: rgba(0, 0, 0, 0.2);
+}
