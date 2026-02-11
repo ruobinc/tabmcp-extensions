@@ -33,7 +33,7 @@
 
     <link rel="stylesheet" href="./styles.css">
   </head>
-  <body class="bg-[#06060e] text-[#e8e8f0] min-h-screen font-body antialiased overflow-hidden">
+  <body class="bg-[var(--color-bg)] text-[var(--color-text)] min-h-screen font-body antialiased overflow-hidden">
 
     <!-- Aceternity-style Background Beams -->
     <div id="bg-beams" class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
@@ -74,6 +74,14 @@
           <p class="text-[10px] text-white/20 font-body tracking-wide">Powered by Tableau MCP</p>
         </div>
         <div class="ml-auto flex items-center gap-1">
+          <button
+            id="theme-btn"
+            type="button"
+            class="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-cyan-300/80 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer"
+            title="テーマ切替"
+          >
+            <i data-lucide="sun" class="w-4 h-4"></i>
+          </button>
           <button
             id="settings-btn"
             type="button"
