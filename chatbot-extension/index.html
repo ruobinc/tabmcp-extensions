@@ -28,41 +28,21 @@
 
     <link rel="stylesheet" href="./styles.css">
   </head>
-  <body class="bg-[#06060e] text-[#e8e8f0] m-0 p-0 overflow-hidden font-body antialiased">
+  <body class="bg-transparent m-0 p-0 overflow-hidden flex items-center justify-center w-screen h-screen">
 
-    <!-- Minimal background -->
-    <div class="fixed inset-0 pointer-events-none z-0" aria-hidden="true">
-      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(34,211,238,0.03)_0%,transparent_70%)]"></div>
-    </div>
+    <button
+      id="chat-btn"
+      type="button"
+      title="AI Assistantを開く"
+      class="launch-btn group relative cursor-pointer"
+    >
+      <div class="absolute -inset-2 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-violet-500/30 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" aria-hidden="true"></div>
+      <div class="relative w-12 h-12 rounded-[14px] flex items-center justify-center">
+        <i data-lucide="bot-message-square" class="w-5 h-5 text-slate-500 group-hover:text-cyan-600 transition-colors duration-300"></i>
+      </div>
+    </button>
 
-    <!-- Button UI -->
-    <div class="relative z-10 flex items-center justify-center w-screen h-screen">
-      <button
-        id="chat-btn"
-        type="button"
-        class="launch-btn group relative flex items-center gap-3 px-6 py-3 rounded-2xl cursor-pointer transition-all duration-300"
-      >
-        <!-- Glow ring -->
-        <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-500/20 to-violet-500/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" aria-hidden="true"></div>
-
-        <!-- Button content -->
-        <div class="relative flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 flex items-center justify-center border border-white/[0.06]">
-            <i data-lucide="bot-message-square" class="w-[18px] h-[18px] text-cyan-300"></i>
-          </div>
-          <div class="text-left">
-            <div class="text-sm font-display font-semibold tracking-tight bg-gradient-to-r from-white via-cyan-200 to-violet-300 bg-clip-text text-transparent">
-              AI Assistant
-            </div>
-            <div class="text-[10px] text-white/25 font-body">クリックでチャットを開く</div>
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-white/20 group-hover:text-cyan-300/60 group-hover:translate-x-0.5 transition-all duration-300"></i>
-        </div>
-      </button>
-    </div>
-
-    <!-- Status indicator -->
-    <div id="status" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-10 text-[10px] text-white/15 font-body tracking-wide"></div>
+    <div id="status" class="hidden"></div>
 
     <script type="module" src="./app.js"></script>
   </body>
