@@ -1,4 +1,5 @@
 import { loadSettings } from "./settingsManager.js";
+import { getActiveFilters } from "./filterManager.js";
 
 const BASE_URL = "http://localhost:8000/api";
 
@@ -37,11 +38,16 @@ export async function getChatReply({ message, context = {} }) {
     tableau_connected_app_secret_value: settings.tableauConnectedAppSecretValue || null,
     tableau_pat_name: settings.tableauPatName || null,
     tableau_pat_value: settings.tableauPatValue || null,
-    // Tableauダッシュボードコンテキスト
-    tableau_context: context.source === "tableau" ? {
-      dashboard_name: context.dashboard,
-      worksheet_names: context.worksheets || []
-    } : null,
+    // Tableauダッシュボードコンテキスト（フィルター含む）
+    tableau_context: context.source === "tableau" ? (() => {
+      const filters = getActiveFilters();
+      return {
+        dashboard_name: context.dashboard,
+        worksheet_names: context.worksheets || [],
+        datasource_luids: filters.datasource_luids,
+        view_ids: filters.view_ids,
+      };
+    })() : null,
   };
 
   console.log("FastAPI Request:", {
