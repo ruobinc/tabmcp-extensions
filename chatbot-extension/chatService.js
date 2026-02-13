@@ -39,15 +39,20 @@ export async function getChatReply({ message, context = {} }) {
     tableau_pat_name: settings.tableauPatName || null,
     tableau_pat_value: settings.tableauPatValue || null,
     // Tableauダッシュボードコンテキスト（フィルター含む）
-    tableau_context: context.source === "tableau" ? (() => {
+    tableau_context: (() => {
       const filters = getActiveFilters();
+      const hasFilters = filters.datasource_luids.length > 0 || filters.view_ids.length > 0;
+      const hasContext = context.source === "tableau";
+
+      if (!hasContext && !hasFilters) return null;
+
       return {
-        dashboard_name: context.dashboard,
+        dashboard_name: context.dashboard || "",
         worksheet_names: context.worksheets || [],
         datasource_luids: filters.datasource_luids,
         view_ids: filters.view_ids,
       };
-    })() : null,
+    })(),
   };
 
   console.log("FastAPI Request:", {

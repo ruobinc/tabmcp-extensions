@@ -134,14 +134,17 @@ def build_tableau_context_prompt(
     """Tableauコンテキスト情報からシステムプロンプト補足を生成"""
     worksheets_str = ", ".join(worksheet_names)
 
-    prompt = f"""
+    prompt = """
 【Tableau用語の定義（公式）】
 - ワークブック（Workbook）: 1つ以上のシートの集合。最上位の入れ物
 - シート（Sheet）: ワークブック内の要素の総称。ワークシート・ダッシュボード・ストーリーの3種類がある
 - ワークシート（Worksheet）: データの単一ビュー。分析の基本単位
 - ダッシュボード（Dashboard）: 複数のワークシートからのビューを1つの画面にまとめたもの
 - ビュー（View）: Tableau Server上にパブリッシュされたシートのこと。ワークシートもダッシュボードも、パブリッシュされるとビューになる
+"""
 
+    if dashboard_name:
+        prompt += f"""
 【現在ユーザーが開いているTableauダッシュボード】
 - ダッシュボード名: {dashboard_name}
 - ダッシュボード内のワークシート: {worksheets_str}
