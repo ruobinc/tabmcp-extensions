@@ -193,7 +193,9 @@ class MCPService:
             if tableau_context:
                 context_prompt = build_tableau_context_prompt(
                     dashboard_name=tableau_context["dashboard_name"],
-                    worksheet_names=tableau_context["worksheet_names"]
+                    worksheet_names=tableau_context["worksheet_names"],
+                    datasource_luids=tableau_context.get("datasource_luids"),
+                    view_ids=tableau_context.get("view_ids"),
                 )
                 system_prompt = system_prompt + "\n" + context_prompt
 

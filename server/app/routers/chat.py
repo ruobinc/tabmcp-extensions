@@ -77,6 +77,8 @@ async def chat(request: ChatRequest) -> ChatResponse:
             tableau_context = {
                 "dashboard_name": request.tableau_context.dashboard_name,
                 "worksheet_names": request.tableau_context.worksheet_names,
+                "datasource_luids": request.tableau_context.datasource_luids,
+                "view_ids": request.tableau_context.view_ids,
             }
 
         # mcp_serviceで全ての処理を実行
