@@ -5,6 +5,7 @@
 
 import { getChatReply, resetConversation } from "./chatService.js";
 import { initSettingsPanel } from "./settingsManager.js";
+import { initFilterBar } from "./filterManager.js";
 
 /* ==========================================================================
    Theme Management
@@ -321,6 +322,7 @@ async function init() {
   autoResize();
   updateSendButton();
   initSettingsPanel();
+  initFilterBar();
 
   if (window.lucide) {
     lucide.createIcons();
