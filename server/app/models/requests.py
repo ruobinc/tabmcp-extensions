@@ -66,6 +66,21 @@ class JWTRequest(BaseModel):
     tableau_connected_app_secret_value: Optional[str] = None
 
 
+class TableauResourceRequest(BaseModel):
+    """データソース/View一覧取得用リクエスト"""
+    tableau_server: str
+    tableau_site_name: str
+    tableau_auth: str  # "pat" or "direct-trust"
+    # PAT
+    tableau_pat_name: Optional[str] = None
+    tableau_pat_value: Optional[str] = None
+    # JWT (Direct Trust)
+    tableau_jwt_sub_claim: Optional[str] = None
+    tableau_connected_app_client_id: Optional[str] = None
+    tableau_connected_app_client_secret: Optional[str] = None
+    tableau_connected_app_secret_value: Optional[str] = None
+
+
 class BedrockSettingsRequest(BaseModel):
     aws_region: str
     aws_bearer_token: str
