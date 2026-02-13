@@ -9,3 +9,4 @@ chatbot-extension/http-server.pid
 .claude/
 work/
 plan/
+.DS_Store
