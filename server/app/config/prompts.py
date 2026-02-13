@@ -125,10 +125,16 @@ CHART_SYSTEM_PROMPT = """
 - チャートコンテナのCSS高さは300px-400px範囲に設定
 """
 
-def build_tableau_context_prompt(dashboard_name: str, worksheet_names: list[str]) -> str:
+def build_tableau_context_prompt(
+    dashboard_name: str,
+    worksheet_names: list[str],
+    datasource_luids: list[str] | None = None,
+    view_ids: list[str] | None = None,
+) -> str:
     """Tableauコンテキスト情報からシステムプロンプト補足を生成"""
     worksheets_str = ", ".join(worksheet_names)
-    return f"""
+
+    prompt = f"""
 【Tableau用語の定義（公式）】
 - ワークブック（Workbook）: 1つ以上のシートの集合。最上位の入れ物
 - シート（Sheet）: ワークブック内の要素の総称。ワークシート・ダッシュボード・ストーリーの3種類がある
@@ -146,6 +152,24 @@ def build_tableau_context_prompt(dashboard_name: str, worksheet_names: list[str]
 3. ヒットしない場合はワイルドカードで再検索: filter: "name:eq:*{dashboard_name}*"
 4. それでもヒットしない場合は、ワークシート名で個別に検索を試みる
 """
+
+    if datasource_luids:
+        luids_str = ", ".join(datasource_luids)
+        prompt += f"""
+【データソースの絞り込み指定】
+ユーザーが以下のデータソースのみを対象に指定しています。データソース関連のツール（list-datasources, get-datasource-metadata, query-datasource）を使用する際は、必ずこのLUID一覧に含まれるデータソースのみを対象にしてください。
+対象データソースLUID: {luids_str}
+"""
+
+    if view_ids:
+        ids_str = ", ".join(view_ids)
+        prompt += f"""
+【ビューの絞り込み指定】
+ユーザーが以下のビューのみを対象に指定しています。ビュー関連のツール（list-views, get-view-data）を使用する際は、必ずこのID一覧に含まれるビューのみを対象にしてください。
+対象ビューID: {ids_str}
+"""
+
+    return prompt
 
 
 # フォールバック用プロンプト

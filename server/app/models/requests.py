@@ -10,6 +10,8 @@ class ChatMessage(BaseModel):
 class TableauContext(BaseModel):
     dashboard_name: str
     worksheet_names: List[str] = []
+    datasource_luids: List[str] = []  # 空=全対象
+    view_ids: List[str] = []          # 空=全対象
 
 
 class ChatRequest(BaseModel):
