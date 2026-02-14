@@ -316,45 +316,109 @@
 }
 
 /* ==========================================================================
-   Suggestion Chips — Aceternity Gradient Hover
+   Toolbar
    ========================================================================== */
 
-.chip {
-  position: relative;
+.toolbar-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  background: var(--color-surface);
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 0.6875rem;
   font-family: var(--font-body);
-  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.chip::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.06), rgba(167, 139, 250, 0.06));
-  opacity: 0;
-  transition: opacity 0.3s ease;
+.toolbar-btn:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
 }
 
-.chip:hover {
-  border-color: rgba(34, 211, 238, 0.15);
-  color: rgba(255, 255, 255, 0.75);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(34, 211, 238, 0.06);
+.toolbar-btn.active {
+  color: var(--color-cyan);
+  border-color: var(--color-cyan);
+  background: rgba(34, 211, 238, 0.05);
 }
 
-.chip:hover::before {
+.toolbar-btn .toolbar-chevron {
+  opacity: 0.4;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.toolbar-btn.active .toolbar-chevron {
+  opacity: 0.8;
+}
+
+.toolbar-badge {
+  font-size: 9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-cyan);
+  color: #0c0c18;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.toolbar-dropdown {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
+.toolbar-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.75rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.toolbar-dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.toolbar-dropdown-item i {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.toolbar-dropdown-item:hover i {
   opacity: 1;
+  color: var(--color-cyan);
+}
+
+.filter-tab {
+  color: rgba(255, 255, 255, 0.3);
+  border-bottom: 2px solid transparent;
+}
+
+.filter-tab:hover {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.filter-tab.active {
+  color: var(--color-cyan);
+  border-bottom-color: var(--color-cyan);
 }
 
 /* ==========================================================================
@@ -901,12 +965,6 @@ select.settings-input option {
    Filter Buttons & Dropdowns
    ========================================================================== */
 
-.filter-btn.active {
-  color: var(--color-cyan);
-  border-color: var(--color-cyan);
-  background: rgba(34, 211, 238, 0.05);
-}
-
 .filter-dropdown {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
@@ -1007,24 +1065,27 @@ select.settings-input option {
    Slack Modal & Share Button
    ========================================================================== */
 
-.slack-share-btn {
+.msg-action-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   margin-top: 0.5rem;
-  margin-left: 2.75rem; /* avatar幅 + gap分 */
-  padding: 0.25rem 0.75rem;
-  font-size: 0.75rem;
-  color: var(--color-cyan);
+  margin-left: 2.75rem;
+  padding: 0.2rem 0.625rem;
+  height: 26px;
+  font-size: 0.6875rem;
+  font-family: var(--font-body);
+  color: rgba(255, 255, 255, 0.35);
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--color-cyan) 30%, transparent);
-  border-radius: 0.375rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
-.slack-share-btn:hover {
-  background: color-mix(in srgb, var(--color-cyan) 10%, transparent);
-  border-color: var(--color-cyan);
+
+.msg-action-btn:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 /* Modal overlay */
@@ -1286,40 +1347,49 @@ select.settings-input option {
   color: rgba(0, 0, 0, 0.7);
 }
 
-/* --- Chips --- */
+/* --- Toolbar --- */
 
-[data-theme="light"] .chip {
-  background: var(--color-surface);
-  border-color: rgba(0, 0, 0, 0.06);
-  color: rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="light"] .chip:hover {
-  border-color: rgba(8, 145, 178, 0.2);
-  color: rgba(0, 0, 0, 0.75);
-  box-shadow: 0 4px 20px rgba(8, 145, 178, 0.08);
-}
-
-[data-theme="light"] .chip::before {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.04), rgba(124, 58, 237, 0.04));
-}
-
-/* --- Filter --- */
-
-[data-theme="light"] .filter-btn {
-  color: rgba(0, 0, 0, 0.35);
+[data-theme="light"] .toolbar-btn {
+  color: rgba(0, 0, 0, 0.4);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-[data-theme="light"] .filter-btn:hover {
+[data-theme="light"] .toolbar-btn:hover {
   border-color: rgba(0, 0, 0, 0.15);
-  color: rgba(0, 0, 0, 0.6);
+  color: rgba(0, 0, 0, 0.65);
 }
 
-[data-theme="light"] .filter-btn.active {
+[data-theme="light"] .toolbar-btn.active {
   color: var(--color-cyan);
   border-color: var(--color-cyan);
   background: rgba(8, 145, 178, 0.06);
+}
+
+[data-theme="light"] .toolbar-badge {
+  background: var(--color-cyan);
+  color: #fff;
+}
+
+[data-theme="light"] .toolbar-dropdown {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .toolbar-dropdown-item {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .toolbar-dropdown-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] .filter-tab {
+  color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] .filter-tab.active {
+  color: var(--color-cyan);
 }
 
 [data-theme="light"] .filter-dropdown {
@@ -1573,12 +1643,14 @@ select.settings-input option {
   background: rgba(0, 0, 0, 0.2);
 }
 
-[data-theme="light"] .slack-share-btn {
-  color: var(--color-cyan);
-  border-color: color-mix(in srgb, var(--color-cyan) 40%, transparent);
+[data-theme="light"] .msg-action-btn {
+  color: rgba(0, 0, 0, 0.4);
+  border-color: rgba(0, 0, 0, 0.08);
 }
-[data-theme="light"] .slack-share-btn:hover {
-  background: color-mix(in srgb, var(--color-cyan) 8%, transparent);
+
+[data-theme="light"] .msg-action-btn:hover {
+  border-color: rgba(0, 0, 0, 0.15);
+  color: rgba(0, 0, 0, 0.65);
 }
 [data-theme="light"] .slack-result-success {
   background: color-mix(in srgb, #22c55e 10%, white);
