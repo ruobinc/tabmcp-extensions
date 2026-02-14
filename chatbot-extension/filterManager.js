@@ -185,7 +185,6 @@ export function initFilterBar() {
 
   const filterBtn = document.getElementById("filter-btn");
   const filterDropdown = document.getElementById("filter-dropdown");
-  const filterBadge = document.getElementById("filter-badge");
   const tabDs = document.getElementById("filter-tab-ds");
   const tabView = document.getElementById("filter-tab-view");
   const dsContentEl = document.getElementById("filter-tab-ds-content");
@@ -193,20 +192,11 @@ export function initFilterBar() {
 
   if (!filterBtn || !filterDropdown) return;
 
-  // バッジ更新
-  function updateBadge() {
+  // フィルターactive状態を更新
+  function updateFilterState() {
     const dsFiltered = selectedDsIds.size > 0 && selectedDsIds.size < dsItems.length;
     const viewFiltered = selectedViewIds.size > 0 && selectedViewIds.size < viewItems.length;
-    const count = (dsFiltered ? selectedDsIds.size : 0) + (viewFiltered ? selectedViewIds.size : 0);
-
-    if (count > 0) {
-      filterBadge.textContent = count;
-      filterBadge.classList.remove("hidden");
-      filterBtn.classList.add("active");
-    } else {
-      filterBadge.classList.add("hidden");
-      filterBtn.classList.remove("active");
-    }
+    filterBtn.classList.toggle("active", dsFiltered || viewFiltered);
   }
 
   // DS読み込み
@@ -218,8 +208,8 @@ export function initFilterBar() {
       dsLoaded = true;
       const validIds = new Set(dsItems.map((d) => d.id));
       selectedDsIds = new Set([...selectedDsIds].filter((id) => validIds.has(id)));
-      renderDropdownItems(dsContentEl, dsItems, selectedDsIds, updateBadge);
-      updateBadge();
+      renderDropdownItems(dsContentEl, dsItems, selectedDsIds, updateFilterState);
+      updateFilterState();
     } catch (e) {
       showError(dsContentEl, e.message);
     }
@@ -234,8 +224,8 @@ export function initFilterBar() {
       viewLoaded = true;
       const validIds = new Set(viewItems.map((v) => v.id));
       selectedViewIds = new Set([...selectedViewIds].filter((id) => validIds.has(id)));
-      renderDropdownItems(viewContentEl, viewItems, selectedViewIds, updateBadge);
-      updateBadge();
+      renderDropdownItems(viewContentEl, viewItems, selectedViewIds, updateFilterState);
+      updateFilterState();
     } catch (e) {
       showError(viewContentEl, e.message);
     }
@@ -280,7 +270,7 @@ export function initFilterBar() {
     }
   });
 
-  updateBadge();
+  updateFilterState();
 }
 
 /**
