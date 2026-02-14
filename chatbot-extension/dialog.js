@@ -41,7 +41,9 @@ function toggleTheme() {
 const messagesEl = document.getElementById("messages");
 const composerEl = document.getElementById("composer");
 const promptEl = document.getElementById("prompt");
-const chipsEl = document.getElementById("chips");
+const toolbarEl = document.getElementById("toolbar");
+const quickPromptsBtn = document.getElementById("quick-prompts-btn");
+const quickPromptsDropdown = document.getElementById("quick-prompts-dropdown");
 const welcomeEl = document.getElementById("welcome");
 const sendBtn = document.getElementById("send-btn");
 const resetBtn = document.getElementById("reset-btn");
@@ -156,20 +158,24 @@ function addMessage(role, text) {
     lucide.createIcons({ nodes: [wrapper] });
   }
 
-  // 前のSlackボタンを削除
-  const prevBtn = messagesEl.querySelector(".slack-share-btn");
-  if (prevBtn) prevBtn.remove();
+  // 前のメッセージアクションを削除
+  const prevActions = messagesEl.querySelector(".msg-actions");
+  if (prevActions) prevActions.remove();
 
-  // 最新のボットメッセージにSlackボタンを追加
+  // 最新のボットメッセージにアクション行を追加
   if (role === "bot") {
-    const slackBtn = document.createElement("button");
-    slackBtn.className = "slack-share-btn";
-    slackBtn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Slack';
-    slackBtn.addEventListener("click", () => openSlackModal(text));
-    // rowの下（wrapperの末尾）に追加
-    wrapper.appendChild(slackBtn);
+    const actions = document.createElement("div");
+    actions.className = "msg-actions flex gap-2";
 
-    if (window.lucide) lucide.createIcons({ nodes: [slackBtn] });
+    const slackBtn = document.createElement("button");
+    slackBtn.className = "msg-action-btn";
+    slackBtn.innerHTML = '<i data-lucide="share-2" class="w-3 h-3"></i> Slack';
+    slackBtn.addEventListener("click", () => openSlackModal(text));
+
+    actions.appendChild(slackBtn);
+    wrapper.appendChild(actions);
+
+    if (window.lucide) lucide.createIcons({ nodes: [actions] });
   }
 
   state.history.push({ role, text });
@@ -321,10 +327,31 @@ function bindEvents() {
     }
   });
 
-  chipsEl.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      handleSend(chip.dataset.prompt || "");
+  // QuickPromptsドロップダウンのトグル
+  if (quickPromptsBtn) {
+    quickPromptsBtn.addEventListener("click", () => {
+      quickPromptsDropdown.classList.toggle("hidden");
+      quickPromptsBtn.classList.toggle("active", !quickPromptsDropdown.classList.contains("hidden"));
     });
+  }
+
+  // QuickPromptsの各項目クリック
+  if (quickPromptsDropdown) {
+    quickPromptsDropdown.querySelectorAll(".toolbar-dropdown-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        quickPromptsDropdown.classList.add("hidden");
+        quickPromptsBtn.classList.remove("active");
+        handleSend(item.dataset.prompt || "");
+      });
+    });
+  }
+
+  // ツールバー外クリックでQuickPromptsドロップダウンを閉じる
+  document.addEventListener("click", (e) => {
+    if (quickPromptsBtn && !e.target.closest("#quick-prompts-btn") && !e.target.closest("#quick-prompts-dropdown")) {
+      quickPromptsDropdown.classList.add("hidden");
+      quickPromptsBtn.classList.remove("active");
+    }
   });
 
   resetBtn.addEventListener("click", handleReset);
