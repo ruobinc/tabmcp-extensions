@@ -6,6 +6,7 @@
 import { getChatReply, resetConversation } from "./chatService.js";
 import { initSettingsPanel } from "./settingsManager.js";
 import { initFilterBar } from "./filterManager.js";
+import { openSlackModal } from "./slackModal.js";
 
 /* ==========================================================================
    Theme Management
@@ -153,6 +154,22 @@ function addMessage(role, text) {
 
   if (window.lucide) {
     lucide.createIcons({ nodes: [wrapper] });
+  }
+
+  // 前のSlackボタンを削除
+  const prevBtn = messagesEl.querySelector(".slack-share-btn");
+  if (prevBtn) prevBtn.remove();
+
+  // 最新のボットメッセージにSlackボタンを追加
+  if (role === "bot") {
+    const slackBtn = document.createElement("button");
+    slackBtn.className = "slack-share-btn";
+    slackBtn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Slack';
+    slackBtn.addEventListener("click", () => openSlackModal(text));
+    // rowの下（wrapperの末尾）に追加
+    wrapper.appendChild(slackBtn);
+
+    if (window.lucide) lucide.createIcons({ nodes: [slackBtn] });
   }
 
   state.history.push({ role, text });
