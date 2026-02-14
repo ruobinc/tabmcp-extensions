@@ -10,3 +10,4 @@ chatbot-extension/http-server.pid
 work/
 plan/
 .DS_Store
+CLAUDE.md
