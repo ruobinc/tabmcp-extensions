@@ -9,7 +9,7 @@ from .core.exceptions import (
     custom_exception_handler,
     general_exception_handler
 )
-from .routers import chat, dashboard, auth, tableau
+from .routers import chat, dashboard, auth, tableau, slack
 from .routers import settings as settings_router
 
 
@@ -53,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(settings_router.router)
     app.include_router(tableau.router)
+    app.include_router(slack.router)
 
     @app.get("/")
     async def root():
