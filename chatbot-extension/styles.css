@@ -373,6 +373,8 @@
 .toolbar-dropdown {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+  background: rgba(12, 12, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .toolbar-dropdown-item {
@@ -1390,6 +1392,10 @@ select.settings-input option {
 
 [data-theme="light"] .filter-tab.active {
   color: var(--color-cyan);
+}
+
+[data-theme="light"] .filter-tab-header {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="light"] .filter-dropdown {
