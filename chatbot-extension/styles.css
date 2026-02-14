@@ -355,20 +355,6 @@
   opacity: 0.8;
 }
 
-.toolbar-badge {
-  font-size: 9px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--color-cyan);
-  color: #0c0c18;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
 
 .toolbar-dropdown {
   scrollbar-width: thin;
@@ -1367,10 +1353,6 @@ select.settings-input option {
   background: rgba(8, 145, 178, 0.06);
 }
 
-[data-theme="light"] .toolbar-badge {
-  background: var(--color-cyan);
-  color: #fff;
-}
 
 [data-theme="light"] .toolbar-dropdown {
   background: rgba(255, 255, 255, 0.95);
