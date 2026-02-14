@@ -96,10 +96,13 @@ function renderDropdownItems(contentEl, items, selectedIds, onChangeCallback) {
     return;
   }
 
+  // 名前順にソート
+  const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+
   const listEl = document.createElement("div");
   listEl.className = "space-y-0.5";
 
-  items.forEach((item) => {
+  sorted.forEach((item) => {
     const label = document.createElement("label");
     label.className = "filter-item";
 
