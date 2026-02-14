@@ -167,11 +167,29 @@ function addMessage(role, text) {
     const actions = document.createElement("div");
     actions.className = "msg-actions flex gap-2";
 
+    const copyBtn = document.createElement("button");
+    copyBtn.className = "msg-action-btn";
+    copyBtn.innerHTML = '<i data-lucide="clipboard-copy" class="w-3 h-3"></i> コピー';
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> コピー済み';
+        if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
+        setTimeout(() => {
+          copyBtn.innerHTML = '<i data-lucide="clipboard-copy" class="w-3 h-3"></i> コピー';
+          if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
+        }, 2000);
+      } catch {
+        // fallback
+      }
+    });
+
     const slackBtn = document.createElement("button");
     slackBtn.className = "msg-action-btn";
     slackBtn.innerHTML = '<i data-lucide="share-2" class="w-3 h-3"></i> Slack';
     slackBtn.addEventListener("click", () => openSlackModal(text));
 
+    actions.appendChild(copyBtn);
     actions.appendChild(slackBtn);
     wrapper.appendChild(actions);
 
