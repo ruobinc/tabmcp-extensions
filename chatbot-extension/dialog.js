@@ -104,7 +104,7 @@ function addMessage(role, text) {
   hideWelcome();
 
   const wrapper = document.createElement("div");
-  wrapper.className = `flex ${role === "user" ? "justify-end" : "justify-start"} animate-message-in`;
+  wrapper.className = `flex ${role === "user" ? "justify-end" : "flex-col items-start"} animate-message-in`;
 
   const row = document.createElement("div");
   row.className = `flex items-start gap-3 max-w-[85%] ${role === "user" ? "flex-row-reverse" : ""}`;
