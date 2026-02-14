@@ -8,6 +8,6 @@ chatbot-extension/http-server.pid
 .playwright-mcp/
 .claude/
 work/
-plan/
+docs/plans/
 .DS_Store
 CLAUDE.md
