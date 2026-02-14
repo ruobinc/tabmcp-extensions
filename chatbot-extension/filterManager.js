@@ -188,82 +188,104 @@ function updateButtonState(btnEl, selectedIds, totalCount) {
 export function initFilterBar() {
   restoreFilters();
 
-  const dsBtnEl = document.getElementById("ds-filter-btn");
-  const dsDropdownEl = document.getElementById("ds-dropdown");
-  const dsContentEl = document.getElementById("ds-dropdown-content");
-  const viewBtnEl = document.getElementById("view-filter-btn");
-  const viewDropdownEl = document.getElementById("view-dropdown");
-  const viewContentEl = document.getElementById("view-dropdown-content");
+  const filterBtn = document.getElementById("filter-btn");
+  const filterDropdown = document.getElementById("filter-dropdown");
+  const filterBadge = document.getElementById("filter-badge");
+  const tabDs = document.getElementById("filter-tab-ds");
+  const tabView = document.getElementById("filter-tab-view");
+  const dsContentEl = document.getElementById("filter-tab-ds-content");
+  const viewContentEl = document.getElementById("filter-tab-view-content");
 
-  if (!dsBtnEl || !viewBtnEl) return;
+  if (!filterBtn || !filterDropdown) return;
 
-  // DS ボタンクリック
-  dsBtnEl.addEventListener("click", async () => {
-    viewDropdownEl.classList.add("hidden");
+  // バッジ更新
+  function updateBadge() {
+    const dsFiltered = selectedDsIds.size > 0 && selectedDsIds.size < dsItems.length;
+    const viewFiltered = selectedViewIds.size > 0 && selectedViewIds.size < viewItems.length;
+    const count = (dsFiltered ? selectedDsIds.size : 0) + (viewFiltered ? selectedViewIds.size : 0);
 
-    const isOpen = !dsDropdownEl.classList.contains("hidden");
-    if (isOpen) {
-      dsDropdownEl.classList.add("hidden");
-      return;
+    if (count > 0) {
+      filterBadge.textContent = count;
+      filterBadge.classList.remove("hidden");
+      filterBtn.classList.add("active");
+    } else {
+      filterBadge.classList.add("hidden");
+      filterBtn.classList.remove("active");
     }
+  }
 
-    dsDropdownEl.classList.remove("hidden");
+  // DS読み込み
+  async function loadDatasources() {
+    if (dsLoaded) return;
+    showLoading(dsContentEl);
+    try {
+      dsItems = await fetchResources("datasources");
+      dsLoaded = true;
+      const validIds = new Set(dsItems.map((d) => d.id));
+      selectedDsIds = new Set([...selectedDsIds].filter((id) => validIds.has(id)));
+      renderDropdownItems(dsContentEl, dsItems, selectedDsIds, updateBadge);
+      updateBadge();
+    } catch (e) {
+      showError(dsContentEl, e.message);
+    }
+  }
 
-    if (!dsLoaded) {
-      showLoading(dsContentEl);
-      try {
-        dsItems = await fetchResources("datasources");
-        dsLoaded = true;
-        const validIds = new Set(dsItems.map((d) => d.id));
-        selectedDsIds = new Set([...selectedDsIds].filter((id) => validIds.has(id)));
-        renderDropdownItems(dsContentEl, dsItems, selectedDsIds, () => {
-          updateButtonState(dsBtnEl, selectedDsIds, dsItems.length);
-        });
-        updateButtonState(dsBtnEl, selectedDsIds, dsItems.length);
-      } catch (e) {
-        showError(dsContentEl, e.message);
+  // View読み込み
+  async function loadViews() {
+    if (viewLoaded) return;
+    showLoading(viewContentEl);
+    try {
+      viewItems = await fetchResources("views");
+      viewLoaded = true;
+      const validIds = new Set(viewItems.map((v) => v.id));
+      selectedViewIds = new Set([...selectedViewIds].filter((id) => validIds.has(id)));
+      renderDropdownItems(viewContentEl, viewItems, selectedViewIds, updateBadge);
+      updateBadge();
+    } catch (e) {
+      showError(viewContentEl, e.message);
+    }
+  }
+
+  // フィルターボタンクリック → ドロップダウンのトグル
+  filterBtn.addEventListener("click", () => {
+    const isOpen = !filterDropdown.classList.contains("hidden");
+    filterDropdown.classList.toggle("hidden");
+
+    if (!isOpen) {
+      // 初回オープン時にアクティブタブのデータを読み込み
+      if (tabDs.classList.contains("active")) {
+        loadDatasources();
+      } else {
+        loadViews();
       }
     }
   });
 
-  // View ボタンクリック
-  viewBtnEl.addEventListener("click", async () => {
-    dsDropdownEl.classList.add("hidden");
+  // タブ切替
+  tabDs.addEventListener("click", () => {
+    tabDs.classList.add("active");
+    tabView.classList.remove("active");
+    dsContentEl.classList.remove("hidden");
+    viewContentEl.classList.add("hidden");
+    loadDatasources();
+  });
 
-    const isOpen = !viewDropdownEl.classList.contains("hidden");
-    if (isOpen) {
-      viewDropdownEl.classList.add("hidden");
-      return;
-    }
-
-    viewDropdownEl.classList.remove("hidden");
-
-    if (!viewLoaded) {
-      showLoading(viewContentEl);
-      try {
-        viewItems = await fetchResources("views");
-        viewLoaded = true;
-        const validIds = new Set(viewItems.map((v) => v.id));
-        selectedViewIds = new Set([...selectedViewIds].filter((id) => validIds.has(id)));
-        renderDropdownItems(viewContentEl, viewItems, selectedViewIds, () => {
-          updateButtonState(viewBtnEl, selectedViewIds, viewItems.length);
-        });
-        updateButtonState(viewBtnEl, selectedViewIds, viewItems.length);
-      } catch (e) {
-        showError(viewContentEl, e.message);
-      }
-    }
+  tabView.addEventListener("click", () => {
+    tabView.classList.add("active");
+    tabDs.classList.remove("active");
+    viewContentEl.classList.remove("hidden");
+    dsContentEl.classList.add("hidden");
+    loadViews();
   });
 
   // 外側クリックでドロップダウンを閉じる
   document.addEventListener("click", (e) => {
-    if (!e.target.closest("#ds-filter-btn") && !e.target.closest("#ds-dropdown")) {
-      dsDropdownEl.classList.add("hidden");
-    }
-    if (!e.target.closest("#view-filter-btn") && !e.target.closest("#view-dropdown")) {
-      viewDropdownEl.classList.add("hidden");
+    if (!e.target.closest("#filter-btn") && !e.target.closest("#filter-dropdown")) {
+      filterDropdown.classList.add("hidden");
     }
   });
+
+  updateBadge();
 }
 
 /**
