@@ -175,14 +175,6 @@ function showError(contentEl, message) {
 }
 
 /**
- * ボタンのactive状態を更新
- */
-function updateButtonState(btnEl, selectedIds, totalCount) {
-  const isFiltering = selectedIds.size > 0 && selectedIds.size < totalCount;
-  btnEl.classList.toggle("active", isFiltering);
-}
-
-/**
  * フィルターバーを初期化
  */
 export function initFilterBar() {
