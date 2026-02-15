@@ -56,7 +56,8 @@ const tracePanelEl = document.getElementById("trace-panel");
 const traceBackdropEl = document.getElementById("trace-backdrop");
 const traceCloseBtn = document.getElementById("trace-close");
 const traceListEl = document.getElementById("trace-list");
-const responseModeGroupEl = document.getElementById("response-mode-group");
+const responseModeBtn = document.getElementById("response-mode-btn");
+const responseModeDropdown = document.getElementById("response-mode-dropdown");
 
 const TRACE_INITIAL_ROWS = 5;
 const TRACE_ROWS_STEP = 10;
@@ -474,11 +475,16 @@ function setResponseMode(mode) {
   const safeMode = mode === "executive" || mode === "analyst" ? mode : "standard";
   state.responseMode = safeMode;
 
-  if (!responseModeGroupEl) return;
-  responseModeGroupEl.querySelectorAll("[data-response-mode]").forEach((button) => {
-    if (!(button instanceof HTMLElement)) return;
-    button.classList.toggle("active", button.dataset.responseMode === safeMode);
-  });
+  if (responseModeDropdown) {
+    responseModeDropdown.querySelectorAll("[data-response-mode]").forEach((item) => {
+      if (!(item instanceof HTMLElement)) return;
+      const indicator = item.querySelector(".response-mode-indicator");
+      if (indicator) {
+        indicator.classList.toggle("active", item.dataset.responseMode === safeMode);
+      }
+    });
+    responseModeDropdown.classList.add("hidden");
+  }
 }
 
 async function handleSend(text) {
@@ -606,12 +612,23 @@ function bindEvents() {
     }
   });
 
-  if (responseModeGroupEl) {
-    responseModeGroupEl.addEventListener("click", (event) => {
+  if (responseModeBtn && responseModeDropdown) {
+    responseModeBtn.addEventListener("click", () => {
+      responseModeDropdown.classList.toggle("hidden");
+      responseModeBtn.classList.toggle("active", !responseModeDropdown.classList.contains("hidden"));
+    });
+    responseModeDropdown.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
-      const btn = event.target.closest("[data-response-mode]");
-      if (!btn || !(btn instanceof HTMLElement)) return;
-      setResponseMode(btn.dataset.responseMode || "standard");
+      const item = event.target.closest("[data-response-mode]");
+      if (!item || !(item instanceof HTMLElement)) return;
+      setResponseMode(item.dataset.responseMode || "standard");
+      responseModeBtn.classList.remove("active");
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#response-mode-btn") && !e.target.closest("#response-mode-dropdown")) {
+        responseModeDropdown.classList.add("hidden");
+        responseModeBtn.classList.remove("active");
+      }
     });
   }
 

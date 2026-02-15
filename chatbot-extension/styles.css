@@ -346,15 +346,14 @@
   background: rgba(34, 211, 238, 0.05);
 }
 
-.response-mode-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.response-mode-indicator {
+  font-size: 8px;
+  color: transparent;
+  transition: color 0.2s ease;
 }
 
-.response-mode-btn {
-  height: 28px;
-  padding: 0 10px;
+.response-mode-indicator.active {
+  color: var(--color-cyan);
 }
 
 .toolbar-btn .toolbar-chevron {
