@@ -165,7 +165,7 @@ function addMessage(role, text) {
   // 最新のボットメッセージにアクション行を追加
   if (role === "bot") {
     const actions = document.createElement("div");
-    actions.className = "msg-actions flex gap-2";
+    actions.className = "msg-actions";
 
     const copyBtn = document.createElement("button");
     copyBtn.className = "msg-action-btn";
