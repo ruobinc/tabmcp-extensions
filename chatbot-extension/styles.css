@@ -492,6 +492,20 @@
   transform: scale(0.95);
 }
 
+.send-btn.send-btn-stop {
+  background: linear-gradient(135deg, rgba(248, 113, 113, 0.95), rgba(239, 68, 68, 0.92));
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.2);
+}
+
+.send-btn.send-btn-stop:hover:not(:disabled) {
+  box-shadow: 0 0 30px rgba(248, 113, 113, 0.32), 0 0 50px rgba(248, 113, 113, 0.16);
+  transform: scale(1.05);
+}
+
+.send-btn.send-btn-stop:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
 /* ==========================================================================
    Custom Scrollbar
    ========================================================================== */
@@ -604,6 +618,11 @@
   color: rgba(255, 255, 255, 0.9);
   font-family: var(--font-body);
   backdrop-filter: blur(8px);
+}
+
+.user-bubble-cancelled {
+  opacity: 0.72;
+  border-style: dashed;
 }
 
 /* Bot message area */
@@ -1479,11 +1498,13 @@ select.settings-input option {
 }
 
 .msg-action-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.2rem 0.625rem;
-  height: 26px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   font-size: 0.6875rem;
   font-family: var(--font-body);
   color: rgba(255, 255, 255, 0.35);
@@ -1497,6 +1518,31 @@ select.settings-input option {
 .msg-action-btn:hover {
   border-color: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.6);
+}
+
+/* Tooltip */
+.msg-action-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.625rem;
+  font-family: var(--font-body);
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.msg-action-btn:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* Modal overlay */
@@ -2064,6 +2110,12 @@ select.settings-input option {
 [data-theme="light"] .msg-action-btn:hover {
   border-color: rgba(0, 0, 0, 0.15);
   color: rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="light"] .msg-action-btn::after {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(30, 30, 30, 0.85);
+  border-color: rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="light"] .dual-lens-card {
