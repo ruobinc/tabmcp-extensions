@@ -115,10 +115,10 @@ function addMessage(role, text) {
   const avatar = document.createElement("div");
   if (role === "bot") {
     avatar.className = "bot-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>';
+    avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
   } else {
     avatar.className = "user-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="user" class="w-3.5 h-3.5 text-indigo-300"></i>';
+    avatar.innerHTML = '<i data-lucide="circle-user" class="w-3.5 h-3.5 text-indigo-300"></i>';
   }
   row.appendChild(avatar);
 
@@ -169,14 +169,14 @@ function addMessage(role, text) {
 
     const copyBtn = document.createElement("button");
     copyBtn.className = "msg-action-btn";
-    copyBtn.innerHTML = '<i data-lucide="clipboard-copy" class="w-3 h-3"></i> コピー';
+    copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(text);
         copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> コピー済み';
         if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
         setTimeout(() => {
-          copyBtn.innerHTML = '<i data-lucide="clipboard-copy" class="w-3 h-3"></i> コピー';
+          copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
           if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
         }, 2000);
       } catch {
@@ -186,7 +186,7 @@ function addMessage(role, text) {
 
     const slackBtn = document.createElement("button");
     slackBtn.className = "msg-action-btn";
-    slackBtn.innerHTML = '<i data-lucide="share-2" class="w-3 h-3"></i> Slack';
+    slackBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Slack';
     slackBtn.addEventListener("click", () => openSlackModal(text));
 
     actions.appendChild(copyBtn);
@@ -211,7 +211,7 @@ function addThinking() {
 
   const avatar = document.createElement("div");
   avatar.className = "bot-avatar mt-0.5";
-  avatar.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>';
+  avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
 
   const dots = document.createElement("div");
   dots.className = "flex items-center gap-1.5 py-3 px-1";
