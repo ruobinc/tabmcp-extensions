@@ -83,6 +83,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
 
         # mcp_serviceで全ての処理を実行
         response_text = await mcp_service.process_chat_with_history(bedrock_messages, tableau_context=tableau_context)
+        trace_events = mcp_service.get_trace_events()
         duration = time.time() - start_time
 
         logger.info(
@@ -97,7 +98,8 @@ async def chat(request: ChatRequest) -> ChatResponse:
         return ChatResponse(
             message=response_text,
             timestamp=request.timestamp,
-            success=True
+            success=True,
+            trace=trace_events,
         )
 
     except Exception as e:
@@ -116,7 +118,8 @@ async def chat(request: ChatRequest) -> ChatResponse:
         return ChatResponse(
             message=f"エラーが発生しました: {error_message}",
             timestamp=request.timestamp,
-            success=False
+            success=False,
+            trace=[],
         )
     finally:
         # MCPセッションを必ずクリーンアップ

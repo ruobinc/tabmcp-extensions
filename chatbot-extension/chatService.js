@@ -1,5 +1,6 @@
 import { loadSettings } from "./settingsManager.js";
 import { getActiveFilters } from "./filterManager.js";
+import { parseChatResponse } from "./chatResponseParser.js";
 
 const BASE_URL = "http://localhost:8000/api";
 
@@ -80,22 +81,23 @@ export async function getChatReply({ message, context = {} }) {
     const data = await response.json();
     console.log("FastAPI Response Data:", {
       success: data.success,
-      messageLength: data.message?.length || 0
+      messageLength: data.message?.length || 0,
+      traceCount: Array.isArray(data.trace) ? data.trace.length : 0,
     });
 
-    if (!data.success) {
-      // サーバーから返されたエラーメッセージを使用
-      throw new Error(data.message || "Chat request failed on server");
-    }
+    const parsed = parseChatResponse(data);
 
     // アシスタントの応答を履歴に追加
     messageHistory.push({
       role: "assistant",
-      content: data.message
+      content: parsed.message
     });
 
-    console.log("Response preview:", data.message.substring(0, 100) + (data.message.length > 100 ? "..." : ""));
-    return data.message;
+    console.log(
+      "Response preview:",
+      parsed.message.substring(0, 100) + (parsed.message.length > 100 ? "..." : "")
+    );
+    return parsed;
   } catch (error) {
     console.error("FastAPI Error:", error);
     console.error("Error details:", {
