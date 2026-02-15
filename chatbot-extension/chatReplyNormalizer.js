@@ -3,6 +3,7 @@ export function normalizeChatReply(reply) {
     return {
       message: reply,
       trace: [],
+      dualLens: null,
     };
   }
 
@@ -10,11 +11,13 @@ export function normalizeChatReply(reply) {
     return {
       message: typeof reply.message === "string" ? reply.message : "",
       trace: Array.isArray(reply.trace) ? reply.trace : [],
+      dualLens: reply.dualLens && typeof reply.dualLens === "object" ? reply.dualLens : null,
     };
   }
 
   return {
     message: "",
     trace: [],
+    dualLens: null,
   };
 }

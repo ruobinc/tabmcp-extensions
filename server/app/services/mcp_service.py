@@ -1,15 +1,27 @@
 from typing import Optional, Dict, Any, List
 from contextlib import AsyncExitStack
 import time
+import json
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from .bedrock_service import BedrockService
 from ..config.settings import Settings, TableauSettings
-from ..config.prompts import MCP_SYSTEM_PROMPT, SIMPLE_CHAT_FALLBACK_PROMPT, TABLEAU_ANALYSIS_FALLBACK_PROMPT, build_tableau_context_prompt
+from ..config.prompts import (
+    MCP_SYSTEM_PROMPT,
+    SIMPLE_CHAT_FALLBACK_PROMPT,
+    TABLEAU_ANALYSIS_FALLBACK_PROMPT,
+    DUAL_LENS_SYSTEM_PROMPT,
+    build_tableau_context_prompt,
+)
 from ..core.exceptions import MCPConnectionError, BedrockError
 from ..core.response_utils import extract_text_from_response, format_tool_execution_log, create_error_message
 from ..core.trace_formatter import build_trace_event
+from ..core.dual_lens_formatter import (
+    parse_dual_lens_json,
+    normalize_dual_lens_payload,
+    build_dual_lens_fallback,
+)
 from ..core.logging import get_mcp_logger
 
 
@@ -24,6 +36,7 @@ class MCPService:
         self._trace_events: List[Dict[str, Any]] = []
         self._trace_sequence = 0
         self._trace_preview_limit = 20
+        self._dual_lens_payload: Optional[Dict[str, Any]] = None
         self.logger = get_mcp_logger()
 
     def set_bedrock_service(self, bedrock_service: BedrockService):
@@ -145,7 +158,12 @@ class MCPService:
             )
             raise MCPConnectionError(f"Tool execution failed for {tool_name}: {str(e)}")
 
-    async def process_chat_with_history(self, messages: List[Dict[str, Any]], tableau_context: Optional[Dict[str, Any]] = None) -> str:
+    async def process_chat_with_history(
+        self,
+        messages: List[Dict[str, Any]],
+        tableau_context: Optional[Dict[str, Any]] = None,
+        dual_lens_enabled: bool = False,
+    ) -> str:
         """チャット履歴を含むクエリ処理"""
         start_time = time.time()
         message_count = len(messages)
@@ -161,6 +179,11 @@ class MCPService:
             else:
                 # MCP未接続時のフォールバック
                 result = await self._simple_chat_fallback(messages)
+
+            if dual_lens_enabled:
+                self.set_dual_lens_payload(result, self.get_trace_events())
+            else:
+                self._dual_lens_payload = None
 
             duration = time.time() - start_time
             self.logger.info(
@@ -313,6 +336,7 @@ class MCPService:
         """Clear trace events for the current chat request."""
         self._trace_events = []
         self._trace_sequence = 0
+        self._dual_lens_payload = None
 
     def record_trace_event(
         self,
@@ -338,6 +362,38 @@ class MCPService:
     def get_trace_events(self) -> List[Dict[str, Any]]:
         """Get collected trace events for the latest chat request."""
         return list(self._trace_events)
+
+    def set_dual_lens_payload(self, response_text: str, trace_events: List[Dict[str, Any]]):
+        """Generate dual-lens payload from chat answer and trace; fallback on any failure."""
+        try:
+            if not self.bedrock_service:
+                self._dual_lens_payload = build_dual_lens_fallback(response_text, trace_events)
+                return
+
+            payload_text = json.dumps(
+                {
+                    "assistant_answer": response_text,
+                    "trace_events": trace_events,
+                },
+                ensure_ascii=False,
+            )
+            response = self.bedrock_service.create_message(
+                messages=[{"role": "user", "content": payload_text}],
+                system=DUAL_LENS_SYSTEM_PROMPT,
+            )
+            model_text = extract_text_from_response(response.content)
+            parsed = parse_dual_lens_json(model_text)
+            if parsed is None:
+                self._dual_lens_payload = build_dual_lens_fallback(response_text, trace_events)
+                return
+            self._dual_lens_payload = normalize_dual_lens_payload(parsed)
+        except Exception as e:
+            self.logger.warning("Dual lens generation failed, fallback applied", extra={"error": str(e)})
+            self._dual_lens_payload = build_dual_lens_fallback(response_text, trace_events)
+
+    def get_dual_lens_payload(self) -> Optional[Dict[str, Any]]:
+        """Get generated dual-lens payload for latest chat request."""
+        return self._dual_lens_payload
 
     @property
     def is_connected(self) -> bool:

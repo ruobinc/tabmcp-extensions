@@ -9,6 +9,7 @@ import { initFilterBar } from "./filterManager.js";
 import { openSlackModal } from "./slackModal.js";
 import { getUserFacingErrorMessage } from "./errorMessageMapper.js";
 import { normalizeChatReply } from "./chatReplyNormalizer.js";
+import { formatBotReplyForMode } from "./chatResponseModeFormatter.js";
 
 /* ==========================================================================
    Theme Management
@@ -55,6 +56,7 @@ const tracePanelEl = document.getElementById("trace-panel");
 const traceBackdropEl = document.getElementById("trace-backdrop");
 const traceCloseBtn = document.getElementById("trace-close");
 const traceListEl = document.getElementById("trace-list");
+const responseModeGroupEl = document.getElementById("response-mode-group");
 
 const TRACE_INITIAL_ROWS = 5;
 const TRACE_ROWS_STEP = 10;
@@ -67,6 +69,7 @@ const state = {
   traceLog: [],
   tracePanelOpen: false,
   unseenTraceCount: 0,
+  responseMode: "standard",
 };
 
 /* ==========================================================================
@@ -116,6 +119,68 @@ function hideWelcome() {
   }
 }
 
+function renderMarkdownInto(element, text) {
+  if (window.marked && window.DOMPurify) {
+    marked.setOptions({
+      breaks: true,
+      gfm: true,
+      headerIds: false,
+      mangle: false
+    });
+
+    const rawHtml = marked.parse(text);
+    const cleanHtml = DOMPurify.sanitize(rawHtml, {
+      ALLOWED_TAGS: ["p", "br", "strong", "em", "u", "s", "code", "pre", "a", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td"],
+      ALLOWED_ATTR: ["href", "target", "rel", "class"]
+    });
+    element.innerHTML = cleanHtml;
+  } else {
+    element.textContent = text;
+  }
+}
+
+function removePreviousMessageActions() {
+  const prevActions = messagesEl.querySelector(".msg-actions");
+  if (prevActions) prevActions.remove();
+}
+
+function createBotMessageActions(wrapper, safeText) {
+  removePreviousMessageActions();
+
+  const actions = document.createElement("div");
+  actions.className = "msg-actions";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "msg-action-btn";
+  copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(safeText);
+      copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> コピー済み';
+      if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
+      setTimeout(() => {
+        copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
+        if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
+      }, 2000);
+    } catch {
+      // no-op
+    }
+  });
+
+  const slackBtn = document.createElement("button");
+  slackBtn.className = "msg-action-btn";
+  slackBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Slack';
+  slackBtn.addEventListener("click", () => openSlackModal(safeText));
+
+  actions.appendChild(copyBtn);
+  actions.appendChild(slackBtn);
+  wrapper.appendChild(actions);
+
+  if (window.lucide) {
+    lucide.createIcons({ nodes: [actions] });
+  }
+}
+
 function addMessage(role, text) {
   hideWelcome();
   const safeText = typeof text === "string" ? text : String(text ?? "");
@@ -141,24 +206,7 @@ function addMessage(role, text) {
   const bubble = document.createElement("div");
   if (role === "bot") {
     bubble.className = "bot-message prose-dark";
-
-    if (window.marked && window.DOMPurify) {
-      marked.setOptions({
-        breaks: true,
-        gfm: true,
-        headerIds: false,
-        mangle: false
-      });
-
-      const rawHtml = marked.parse(safeText);
-      const cleanHtml = DOMPurify.sanitize(rawHtml, {
-        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'code', 'pre', 'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
-        ALLOWED_ATTR: ['href', 'target', 'rel', 'class']
-      });
-      bubble.innerHTML = cleanHtml;
-    } else {
-      bubble.textContent = safeText;
-    }
+    renderMarkdownInto(bubble, safeText);
   } else {
     bubble.className = "user-bubble";
     bubble.textContent = safeText;
@@ -173,42 +221,9 @@ function addMessage(role, text) {
     lucide.createIcons({ nodes: [wrapper] });
   }
 
-  // 前のメッセージアクションを削除
-  const prevActions = messagesEl.querySelector(".msg-actions");
-  if (prevActions) prevActions.remove();
-
   // 最新のボットメッセージにアクション行を追加
   if (role === "bot") {
-    const actions = document.createElement("div");
-    actions.className = "msg-actions";
-
-    const copyBtn = document.createElement("button");
-    copyBtn.className = "msg-action-btn";
-    copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(safeText);
-        copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> コピー済み';
-        if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
-        setTimeout(() => {
-          copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
-          if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
-        }, 2000);
-      } catch {
-        // fallback
-      }
-    });
-
-    const slackBtn = document.createElement("button");
-    slackBtn.className = "msg-action-btn";
-    slackBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Slack';
-    slackBtn.addEventListener("click", () => openSlackModal(safeText));
-
-    actions.appendChild(copyBtn);
-    actions.appendChild(slackBtn);
-    wrapper.appendChild(actions);
-
-    if (window.lucide) lucide.createIcons({ nodes: [actions] });
+    createBotMessageActions(wrapper, safeText);
   }
 
   state.history.push({ role, text: safeText });
@@ -455,6 +470,17 @@ function setSending(value) {
   updateSendButton();
 }
 
+function setResponseMode(mode) {
+  const safeMode = mode === "executive" || mode === "analyst" ? mode : "standard";
+  state.responseMode = safeMode;
+
+  if (!responseModeGroupEl) return;
+  responseModeGroupEl.querySelectorAll("[data-response-mode]").forEach((button) => {
+    if (!(button instanceof HTMLElement)) return;
+    button.classList.toggle("active", button.dataset.responseMode === safeMode);
+  });
+}
+
 async function handleSend(text) {
   const trimmed = text.trim();
   if (!trimmed || state.sending) return;
@@ -469,12 +495,18 @@ async function handleSend(text) {
   try {
     const reply = await getChatReply({
       message: trimmed,
-      context: state.context
+      context: state.context,
+      responseMode: state.responseMode,
     });
 
     thinkingEl.remove();
     const normalizedReply = normalizeChatReply(reply);
-    addMessage("bot", normalizedReply.message);
+    const formattedMessage = formatBotReplyForMode({
+      message: normalizedReply.message,
+      dualLens: normalizedReply.dualLens,
+      responseMode: state.responseMode,
+    });
+    addMessage("bot", formattedMessage);
     appendTraceEvents(normalizedReply.trace);
   } catch (error) {
     thinkingEl.remove();
@@ -574,6 +606,15 @@ function bindEvents() {
     }
   });
 
+  if (responseModeGroupEl) {
+    responseModeGroupEl.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const btn = event.target.closest("[data-response-mode]");
+      if (!btn || !(btn instanceof HTMLElement)) return;
+      setResponseMode(btn.dataset.responseMode || "standard");
+    });
+  }
+
   resetBtn.addEventListener("click", handleReset);
 
   const themeBtn = document.getElementById("theme-btn");
@@ -597,6 +638,7 @@ function bindEvents() {
 
 async function init() {
   applyTheme(getPreferredTheme());
+  setResponseMode("standard");
   bindEvents();
   autoResize();
   updateSendButton();

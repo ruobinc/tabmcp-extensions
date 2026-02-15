@@ -29,6 +29,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
             "aws_region": request.aws_region,
             "bedrock_model_id": request.bedrock_model_id,
             "max_tokens": request.max_tokens,
+            "response_mode": request.response_mode,
             "tableau_context": request.tableau_context.model_dump() if request.tableau_context else None
         }
     )
@@ -82,8 +83,14 @@ async def chat(request: ChatRequest) -> ChatResponse:
             }
 
         # mcp_serviceで全ての処理を実行
-        response_text = await mcp_service.process_chat_with_history(bedrock_messages, tableau_context=tableau_context)
+        dual_lens_enabled = request.response_mode in {"executive", "analyst"}
+        response_text = await mcp_service.process_chat_with_history(
+            bedrock_messages,
+            tableau_context=tableau_context,
+            dual_lens_enabled=dual_lens_enabled,
+        )
         trace_events = mcp_service.get_trace_events()
+        dual_lens_payload = mcp_service.get_dual_lens_payload()
         duration = time.time() - start_time
 
         logger.info(
@@ -100,6 +107,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
             timestamp=request.timestamp,
             success=True,
             trace=trace_events,
+            dual_lens=dual_lens_payload,
         )
 
     except Exception as e:
@@ -120,6 +128,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
             timestamp=request.timestamp,
             success=False,
             trace=[],
+            dual_lens=None,
         )
     finally:
         # MCPセッションを必ずクリーンアップ
