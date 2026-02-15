@@ -7,22 +7,26 @@ const BASE_URL = "http://localhost:8000/api";
 // メモリ内で会話履歴を管理
 let messageHistory = [];
 
-/**
- * FastAPI チャットエンドポイントを使用してチャット応答を取得
- */
-export async function getChatReply({ message, context = {}, responseMode = "standard" }) {
-  // ユーザーメッセージを履歴に追加
-  messageHistory.push({
-    role: "user",
-    content: message
-  });
+function buildTableauContext(context = {}) {
+  const filters = getActiveFilters();
+  const hasFilters = filters.datasource_luids.length > 0 || filters.view_ids.length > 0;
+  const hasContext = context.source === "tableau";
 
+  if (!hasContext && !hasFilters) return null;
+
+  return {
+    dashboard_name: context.dashboard || "",
+    worksheet_names: context.worksheets || [],
+    datasource_luids: filters.datasource_luids,
+    view_ids: filters.view_ids,
+  };
+}
+
+function buildPayload({ context = {}, responseMode = "standard" }) {
   const timestamp = new Date().toISOString();
-
   const settings = loadSettings();
 
-  // FastAPI リクエストペイロード
-  const payload = {
+  return {
     messages: messageHistory,
     timestamp: timestamp,
     aws_region: settings.awsRegion,
@@ -41,72 +45,110 @@ export async function getChatReply({ message, context = {}, responseMode = "stan
     tableau_pat_value: settings.tableauPatValue || null,
     response_mode: responseMode,
     // Tableauダッシュボードコンテキスト（フィルター含む）
-    tableau_context: (() => {
-      const filters = getActiveFilters();
-      const hasFilters = filters.datasource_luids.length > 0 || filters.view_ids.length > 0;
-      const hasContext = context.source === "tableau";
-
-      if (!hasContext && !hasFilters) return null;
-
-      return {
-        dashboard_name: context.dashboard || "",
-        worksheet_names: context.worksheets || [],
-        datasource_luids: filters.datasource_luids,
-        view_ids: filters.view_ids,
-      };
-    })(),
+    tableau_context: buildTableauContext(context),
   };
+}
+
+async function requestChat({ context = {}, responseMode = "standard", signal }) {
+  const payload = buildPayload({ context, responseMode });
 
   console.log("FastAPI Request:", {
     url: `${BASE_URL}/chat`,
     messageCount: messageHistory.length,
-    timestamp: timestamp,
+    timestamp: payload.timestamp,
     responseMode: responseMode,
   });
 
+  const response = await fetch(`${BASE_URL}/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  console.log("FastAPI Response Status:", response.status);
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(`FastAPI error (${response.status}): ${errorData.detail || "Unknown error"}`);
+  }
+
+  const data = await response.json();
+  console.log("FastAPI Response Data:", {
+    success: data.success,
+    messageLength: data.message?.length || 0,
+    traceCount: Array.isArray(data.trace) ? data.trace.length : 0,
+  });
+
+  return parseChatResponse(data);
+}
+
+function appendAssistantMessage(content) {
+  messageHistory.push({
+    role: "assistant",
+    content,
+  });
+  console.log(
+    "Response preview:",
+    content.substring(0, 100) + (content.length > 100 ? "..." : "")
+  );
+}
+
+/**
+ * FastAPI チャットエンドポイントを使用してチャット応答を取得
+ */
+export async function getChatReply({ message, context = {}, responseMode = "standard", signal }) {
+  // ユーザーメッセージを履歴に追加
+  messageHistory.push({
+    role: "user",
+    content: message
+  });
+
   try {
-    const response = await fetch(`${BASE_URL}/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
-
-    console.log("FastAPI Response Status:", response.status);
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`FastAPI error (${response.status}): ${errorData.detail || "Unknown error"}`);
-    }
-
-    const data = await response.json();
-    console.log("FastAPI Response Data:", {
-      success: data.success,
-      messageLength: data.message?.length || 0,
-      traceCount: Array.isArray(data.trace) ? data.trace.length : 0,
-    });
-
-    const parsed = parseChatResponse(data);
-
-    // アシスタントの応答を履歴に追加
-    messageHistory.push({
-      role: "assistant",
-      content: parsed.message
-    });
-
-    console.log(
-      "Response preview:",
-      parsed.message.substring(0, 100) + (parsed.message.length > 100 ? "..." : "")
-    );
+    const parsed = await requestChat({ context, responseMode, signal });
+    appendAssistantMessage(parsed.message);
     return parsed;
   } catch (error) {
+    if (error?.name === "AbortError") {
+      const lastMessage = messageHistory.at(-1);
+      if (lastMessage?.role === "user" && lastMessage.content === message) {
+        messageHistory.pop();
+      }
+    }
+
     console.error("FastAPI Error:", error);
     console.error("Error details:", {
       name: error.name,
       message: error.message,
       historyLength: messageHistory.length
     });
+    throw error;
+  }
+}
+
+export async function retryLastTurn({ context = {}, responseMode = "standard", signal } = {}) {
+  const lastMessage = messageHistory.at(-1);
+  const previousMessage = messageHistory.at(-2);
+
+  if (!lastMessage || !previousMessage || lastMessage.role !== "assistant" || previousMessage.role !== "user") {
+    throw new Error("No completed turn to retry");
+  }
+
+  const removedAssistant = messageHistory.pop();
+
+  try {
+    const parsed = await requestChat({ context, responseMode, signal });
+    appendAssistantMessage(parsed.message);
+    return {
+      ...parsed,
+      retriedUserMessage: previousMessage.content,
+      previousAssistantMessage: removedAssistant.content,
+    };
+  } catch (error) {
+    messageHistory.push(removedAssistant);
+    console.error("Retry Error:", error);
     throw error;
   }
 }

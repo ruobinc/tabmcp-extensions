@@ -3,13 +3,20 @@
  * initializeDialogAsync() で初期化し、親から渡されたTableauコンテキストを受け取る
  */
 
-import { getChatReply, resetConversation } from "./chatService.js";
+import { getChatReply, resetConversation, retryLastTurn } from "./chatService.js";
 import { initSettingsPanel } from "./settingsManager.js";
 import { initFilterBar } from "./filterManager.js";
 import { openSlackModal } from "./slackModal.js";
 import { getUserFacingErrorMessage } from "./errorMessageMapper.js";
 import { normalizeChatReply } from "./chatReplyNormalizer.js";
 import { formatBotReplyForMode } from "./chatResponseModeFormatter.js";
+import {
+  createTurnId,
+  canShowRetryAction,
+  getUserBubbleClass,
+  shouldRenderBotActions,
+  classifyRequestError,
+} from "./messageActionState.js";
 
 /* ==========================================================================
    Theme Management
@@ -71,6 +78,9 @@ const state = {
   tracePanelOpen: false,
   unseenTraceCount: 0,
   responseMode: "standard",
+  turnSequence: 0,
+  activeRequest: null,
+  lastCompletedTurn: null,
 };
 
 /* ==========================================================================
@@ -145,7 +155,9 @@ function removePreviousMessageActions() {
   if (prevActions) prevActions.remove();
 }
 
-function createBotMessageActions(wrapper, safeText) {
+function createBotMessageActions(wrapper, safeText, { turnId, messageKind = "reply" } = {}) {
+  if (!wrapper || !shouldRenderBotActions({ role: "bot", messageKind })) return;
+
   removePreviousMessageActions();
 
   const actions = document.createElement("div");
@@ -153,14 +165,17 @@ function createBotMessageActions(wrapper, safeText) {
 
   const copyBtn = document.createElement("button");
   copyBtn.className = "msg-action-btn";
-  copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
+  copyBtn.dataset.tooltip = "コピー";
+  copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i>';
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(safeText);
-      copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> コピー済み';
+      copyBtn.dataset.tooltip = "コピー済み";
+      copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i>';
       if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
       setTimeout(() => {
-        copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> コピー';
+        copyBtn.dataset.tooltip = "コピー";
+        copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i>';
         if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
       }, 2000);
     } catch {
@@ -170,11 +185,30 @@ function createBotMessageActions(wrapper, safeText) {
 
   const slackBtn = document.createElement("button");
   slackBtn.className = "msg-action-btn";
-  slackBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Slack';
+  slackBtn.dataset.tooltip = "Slack投稿";
+  slackBtn.innerHTML = '<i data-lucide="slack" class="w-3 h-3"></i>';
   slackBtn.addEventListener("click", () => openSlackModal(safeText));
+
+  const retryVisible = canShowRetryAction({
+    role: "bot",
+    turnId,
+    latestTurnId: state.lastCompletedTurn?.turnId || null,
+    sending: state.sending,
+  });
+  let retryBtn = null;
+  if (retryVisible) {
+    retryBtn = document.createElement("button");
+    retryBtn.className = "msg-action-btn msg-retry-btn";
+    retryBtn.dataset.tooltip = "もう一度試す";
+    retryBtn.innerHTML = '<i data-lucide="rotate-ccw" class="w-3 h-3"></i>';
+    retryBtn.addEventListener("click", () => {
+      handleRetry(turnId);
+    });
+  }
 
   actions.appendChild(copyBtn);
   actions.appendChild(slackBtn);
+  if (retryBtn) actions.appendChild(retryBtn);
   wrapper.appendChild(actions);
 
   if (window.lucide) {
@@ -182,12 +216,21 @@ function createBotMessageActions(wrapper, safeText) {
   }
 }
 
-function addMessage(role, text) {
+function addMessage(role, text, options = {}) {
+  const {
+    turnId = null,
+    messageKind = "reply",
+    userStatus = "normal",
+    recordHistory = true,
+  } = options;
+
   hideWelcome();
   const safeText = typeof text === "string" ? text : String(text ?? "");
 
   const wrapper = document.createElement("div");
   wrapper.className = `flex ${role === "user" ? "justify-end" : "flex-col items-start"} animate-message-in`;
+  if (turnId) wrapper.dataset.turnId = turnId;
+  wrapper.dataset.messageKind = messageKind;
 
   const row = document.createElement("div");
   row.className = `flex items-start gap-3 max-w-[85%] ${role === "user" ? "flex-row-reverse" : ""}`;
@@ -199,7 +242,7 @@ function addMessage(role, text) {
     avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
   } else {
     avatar.className = "user-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="circle-user" class="w-3.5 h-3.5 text-indigo-300"></i>';
+    avatar.innerHTML = '<i data-lucide="user-round" class="w-3.5 h-3.5 text-indigo-300"></i>';
   }
   row.appendChild(avatar);
 
@@ -209,7 +252,7 @@ function addMessage(role, text) {
     bubble.className = "bot-message prose-dark";
     renderMarkdownInto(bubble, safeText);
   } else {
-    bubble.className = "user-bubble";
+    bubble.className = getUserBubbleClass(userStatus);
     bubble.textContent = safeText;
   }
 
@@ -223,12 +266,27 @@ function addMessage(role, text) {
   }
 
   // 最新のボットメッセージにアクション行を追加
-  if (role === "bot") {
-    createBotMessageActions(wrapper, safeText);
+  if (role === "bot" && shouldRenderBotActions({ role, messageKind })) {
+    createBotMessageActions(wrapper, safeText, { turnId, messageKind });
   }
 
-  state.history.push({ role, text: safeText });
+  if (recordHistory) {
+    state.history.push({ role, text: safeText, messageKind, turnId });
+  }
   return wrapper;
+}
+
+function createNextTurnId() {
+  state.turnSequence += 1;
+  return createTurnId(state.turnSequence);
+}
+
+function markUserMessageCancelled(wrapper) {
+  if (!wrapper) return;
+  const bubble = wrapper.querySelector(".user-bubble, .user-bubble-cancelled");
+  if (bubble) {
+    bubble.className = getUserBubbleClass("cancelled");
+  }
 }
 
 function updateTraceBadge() {
@@ -460,14 +518,58 @@ function autoResize() {
   promptEl.style.height = `${promptEl.scrollHeight}px`;
 }
 
+function ensureSendButtonIconElement() {
+  if (!sendBtn) return null;
+
+  let icon = sendBtn.querySelector("i");
+  if (icon) return icon;
+
+  const existingSvg = sendBtn.querySelector("svg");
+  if (existingSvg) {
+    existingSvg.remove();
+  } else {
+    sendBtn.textContent = "";
+  }
+
+  icon = document.createElement("i");
+  icon.className = "w-4 h-4";
+  sendBtn.appendChild(icon);
+  return icon;
+}
+
+function setSendButtonMode(mode) {
+  if (!sendBtn) return;
+  const icon = ensureSendButtonIconElement();
+  const isStop = mode === "stop";
+  sendBtn.classList.toggle("send-btn-stop", isStop);
+  sendBtn.setAttribute("title", isStop ? "送信を停止" : "送信");
+  sendBtn.setAttribute("aria-label", isStop ? "送信を停止" : "送信");
+  if (icon) {
+    icon.setAttribute("data-lucide", isStop ? "square" : "arrow-up");
+  }
+  if (window.lucide) {
+    lucide.createIcons({ nodes: [sendBtn] });
+  }
+}
+
 function updateSendButton() {
+  if (state.sending) {
+    sendBtn.disabled = !state.activeRequest?.controller;
+    return;
+  }
   const hasText = promptEl.value.trim().length > 0;
-  sendBtn.disabled = !hasText || state.sending;
+  sendBtn.disabled = !hasText;
 }
 
 function setSending(value) {
   state.sending = value;
   promptEl.disabled = value;
+  const isAbortable = value && !!state.activeRequest?.controller;
+  setSendButtonMode(isAbortable ? "stop" : "send");
+  messagesEl.querySelectorAll(".msg-retry-btn").forEach((button) => {
+    if (!(button instanceof HTMLButtonElement)) return;
+    button.disabled = value;
+  });
   updateSendButton();
 }
 
@@ -491,8 +593,16 @@ async function handleSend(text) {
   const trimmed = text.trim();
   if (!trimmed || state.sending) return;
 
+  const turnId = createNextTurnId();
+  const controller = new AbortController();
+  state.activeRequest = { kind: "send", turnId, controller };
+  let completedTurn = null;
+
   setSending(true);
-  addMessage("user", trimmed);
+  const userWrapper = addMessage("user", trimmed, {
+    turnId,
+    userStatus: "normal",
+  });
   promptEl.value = "";
   autoResize();
 
@@ -503,6 +613,7 @@ async function handleSend(text) {
       message: trimmed,
       context: state.context,
       responseMode: state.responseMode,
+      signal: controller.signal,
     });
 
     thinkingEl.remove();
@@ -512,29 +623,127 @@ async function handleSend(text) {
       dualLens: normalizedReply.dualLens,
       responseMode: state.responseMode,
     });
-    addMessage("bot", formattedMessage);
+    state.lastCompletedTurn = {
+      turnId,
+      userText: trimmed,
+      botText: formattedMessage,
+      botWrapper: null,
+    };
+    const botWrapper = addMessage("bot", formattedMessage, {
+      turnId,
+      messageKind: "reply",
+    });
+    state.lastCompletedTurn.botWrapper = botWrapper;
+    completedTurn = state.lastCompletedTurn;
     appendTraceEvents(normalizedReply.trace);
   } catch (error) {
     thinkingEl.remove();
-    console.error("Chat error:", error);
-
-    const errorMessage = getUserFacingErrorMessage(error);
-    addMessage("bot", errorMessage);
+    const errorType = classifyRequestError(error);
+    if (errorType === "cancelled") {
+      markUserMessageCancelled(userWrapper);
+      addMessage("bot", "送信をキャンセルしました。", {
+        messageKind: "notice",
+      });
+    } else {
+      console.error("Chat error:", error);
+      const errorMessage = getUserFacingErrorMessage(error);
+      addMessage("bot", errorMessage, {
+        messageKind: "notice",
+      });
+    }
   } finally {
+    state.activeRequest = null;
     setSending(false);
+    if (completedTurn?.botWrapper) {
+      createBotMessageActions(completedTurn.botWrapper, completedTurn.botText, {
+        turnId: completedTurn.turnId,
+        messageKind: "reply",
+      });
+    }
+    promptEl.focus();
+  }
+}
+
+async function handleRetry(turnId) {
+  if (state.sending) return;
+  if (!state.lastCompletedTurn) return;
+  if (turnId !== state.lastCompletedTurn.turnId) return;
+
+  const targetTurn = state.lastCompletedTurn;
+  const botWrapper = targetTurn.botWrapper;
+  if (!botWrapper) return;
+  const botBubble = botWrapper.querySelector(".bot-message");
+  if (!botBubble) return;
+
+  const previousText = targetTurn.botText;
+  const activeActions = botWrapper.querySelector(".msg-actions");
+  if (activeActions) activeActions.remove();
+  botWrapper.style.display = "none";
+
+  const retryThinkingEl = addThinking();
+  const controller = new AbortController();
+  state.activeRequest = { kind: "retry", turnId, controller };
+  setSending(true);
+
+  try {
+    const reply = await retryLastTurn({
+      context: state.context,
+      responseMode: state.responseMode,
+      signal: controller.signal,
+    });
+    const normalizedReply = normalizeChatReply(reply);
+    const formattedMessage = formatBotReplyForMode({
+      message: normalizedReply.message,
+      dualLens: normalizedReply.dualLens,
+      responseMode: state.responseMode,
+    });
+    renderMarkdownInto(botBubble, formattedMessage);
+    targetTurn.botText = formattedMessage;
+    appendTraceEvents(normalizedReply.trace);
+  } catch (error) {
+    const errorType = classifyRequestError(error);
+    renderMarkdownInto(botBubble, previousText);
+    if (errorType === "cancelled") {
+      addMessage("bot", "再試行をキャンセルしました。", {
+        messageKind: "notice",
+      });
+    } else {
+      console.error("Retry error:", error);
+      const errorMessage = getUserFacingErrorMessage(error);
+      addMessage("bot", errorMessage, {
+        messageKind: "notice",
+      });
+    }
+  } finally {
+    retryThinkingEl.remove();
+    botWrapper.style.display = "";
+    state.activeRequest = null;
+    setSending(false);
+    createBotMessageActions(botWrapper, targetTurn.botText, {
+      turnId: targetTurn.turnId,
+      messageKind: "reply",
+    });
     promptEl.focus();
   }
 }
 
 function handleReset() {
+  if (state.activeRequest?.controller) {
+    state.activeRequest.controller.abort();
+  }
+  state.activeRequest = null;
+
   resetConversation();
   state.history = [];
   state.welcomeVisible = true;
   state.traceLog = [];
   state.unseenTraceCount = 0;
+  state.turnSequence = 0;
+  state.lastCompletedTurn = null;
   updateTraceBadge();
   closeTracePanel();
   renderTraceList();
+  setSending(false);
 
   messagesEl.innerHTML = "";
   if (welcomeEl) {
@@ -633,6 +842,11 @@ function bindEvents() {
   }
 
   resetBtn.addEventListener("click", handleReset);
+  sendBtn.addEventListener("click", (event) => {
+    if (!state.activeRequest?.controller) return;
+    event.preventDefault();
+    state.activeRequest?.controller?.abort();
+  });
 
   const themeBtn = document.getElementById("theme-btn");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
@@ -658,6 +872,7 @@ async function init() {
   setResponseMode("standard");
   bindEvents();
   autoResize();
+  setSendButtonMode("send");
   updateSendButton();
   initSettingsPanel();
   initFilterBar();
