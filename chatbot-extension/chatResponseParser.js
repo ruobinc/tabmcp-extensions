@@ -6,5 +6,6 @@ export function parseChatResponse(data) {
   return {
     message: typeof data.message === "string" ? data.message : "",
     trace: Array.isArray(data.trace) ? data.trace : [],
+    dualLens: data && typeof data.dual_lens === "object" ? data.dual_lens : null,
   };
 }

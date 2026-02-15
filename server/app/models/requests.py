@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_validator
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 
 class ChatMessage(BaseModel):
@@ -22,6 +22,7 @@ class ChatRequest(BaseModel):
     aws_bearer_token: str
     bedrock_model_id: str
     max_tokens: int
+    response_mode: Literal["standard", "executive", "analyst"] = "standard"
     # Tableau設定（オプション、フロントエンドから送信）
     tableau_server: Optional[str] = None
     tableau_site_name: Optional[str] = None

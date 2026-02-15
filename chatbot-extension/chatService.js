@@ -10,7 +10,7 @@ let messageHistory = [];
 /**
  * FastAPI チャットエンドポイントを使用してチャット応答を取得
  */
-export async function getChatReply({ message, context = {} }) {
+export async function getChatReply({ message, context = {}, responseMode = "standard" }) {
   // ユーザーメッセージを履歴に追加
   messageHistory.push({
     role: "user",
@@ -39,6 +39,7 @@ export async function getChatReply({ message, context = {} }) {
     tableau_connected_app_secret_value: settings.tableauConnectedAppSecretValue || null,
     tableau_pat_name: settings.tableauPatName || null,
     tableau_pat_value: settings.tableauPatValue || null,
+    response_mode: responseMode,
     // Tableauダッシュボードコンテキスト（フィルター含む）
     tableau_context: (() => {
       const filters = getActiveFilters();
@@ -59,7 +60,8 @@ export async function getChatReply({ message, context = {} }) {
   console.log("FastAPI Request:", {
     url: `${BASE_URL}/chat`,
     messageCount: messageHistory.length,
-    timestamp: timestamp
+    timestamp: timestamp,
+    responseMode: responseMode,
   });
 
   try {

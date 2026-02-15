@@ -174,7 +174,7 @@
                 <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
                 ダッシュボードを要約
               </button>
-              <button class="toolbar-dropdown-item" type="button" data-prompt="このダッシュボードの各ワークシートのデータを取得して、特に注目すべき数値や傾向を教えてください。">
+              <button class="toolbar-dropdown-item" type="button" data-prompt="このダッシュボードのデータを取得して、特に注目すべき数値や傾向を教えてください。">
                 <i data-lucide="target" class="w-3.5 h-3.5"></i>
                 注目ポイントを分析
               </button>
@@ -216,6 +216,36 @@
               <p class="text-[11px] text-white/25 px-2 py-3 text-center font-body">開くと読み込み開始</p>
             </div>
           </div>
+        </div>
+
+        <div id="response-mode-group" class="response-mode-group ml-auto" role="group" aria-label="回答モード">
+          <button
+            id="response-mode-standard"
+            type="button"
+            class="toolbar-btn response-mode-btn active"
+            data-response-mode="standard"
+            title="通常回答"
+          >
+            通常
+          </button>
+          <button
+            id="response-mode-executive"
+            type="button"
+            class="toolbar-btn response-mode-btn"
+            data-response-mode="executive"
+            title="Executive形式"
+          >
+            Executive
+          </button>
+          <button
+            id="response-mode-analyst"
+            type="button"
+            class="toolbar-btn response-mode-btn"
+            data-response-mode="analyst"
+            title="Analyst形式"
+          >
+            Analyst
+          </button>
         </div>
       </div>
 

@@ -31,6 +31,38 @@ MCP_SYSTEM_PROMPT = """
 
 """
 
+# Dual-Lens整形用システムプロンプト
+DUAL_LENS_SYSTEM_PROMPT = """
+あなたはTableau分析結果を2つのレンズで再構成するアシスタントです。
+必ずJSONのみを返してください。説明文、コードブロック、前置きは禁止です。
+
+返却JSONスキーマ:
+{
+  "executive": {
+    "tldr": ["...", "...", "..."],
+    "key_facts": [{"text": "...", "status": "confirmed|hypothesis"}],
+    "recommended_actions": [{"action": "...", "impact_reason": "..."}]
+  },
+  "analyst": {
+    "claims": [{
+      "text": "...",
+      "status": "confirmed|hypothesis",
+      "evidence": [{
+        "trace_sequence": 1,
+        "row_refs": [1, 2],
+        "query_snippet": "SELECT ..."
+      }]
+    }]
+  }
+}
+
+制約:
+- executive.tldr は最大3件
+- executive.key_facts は最大3件
+- executive.recommended_actions は2件（インパクト順）
+- 根拠が不足する主張は status を hypothesis にする
+"""
+
 # ダッシュボード生成用ベースプロンプト
 DASHBOARD_BASE_SYSTEM_PROMPT = """
 あなたはデータ分析結果をHTML+CSS+JavaScriptを使ってダッシュボード化する専門家です。Claudeのアーティファクトのような高品質なダッシュボードを作成してください。
