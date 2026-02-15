@@ -1050,6 +1050,251 @@ select.settings-input option {
 }
 
 /* ==========================================================================
+   Analysis Trace Panel
+   ========================================================================== */
+
+.trace-toggle-btn {
+  position: relative;
+}
+
+.trace-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.9);
+  color: #041015;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  border: 1px solid rgba(6, 25, 33, 0.4);
+}
+
+.trace-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 44;
+}
+
+.trace-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.trace-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(560px, 92vw);
+  height: 100vh;
+  background: rgba(10, 10, 22, 0.98);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-panel.open {
+  transform: translateX(0);
+}
+
+.trace-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.trace-panel-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trace-panel-title {
+  font-family: var(--font-display);
+  font-size: 0.83rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.trace-close-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.trace-close-btn:hover {
+  color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.trace-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trace-empty {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.35);
+  text-align: center;
+  margin-top: 18px;
+}
+
+.trace-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(13, 13, 27, 0.82);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.trace-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.trace-tool {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-mono);
+}
+
+.trace-status {
+  font-size: 0.625rem;
+  font-family: var(--font-mono);
+  border-radius: 999px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+}
+
+.trace-status-success {
+  color: rgba(74, 222, 128, 0.95);
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.12);
+}
+
+.trace-status-error {
+  color: rgba(248, 113, 113, 0.95);
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.trace-query {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: rgba(34, 211, 238, 0.8);
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  background: rgba(7, 21, 29, 0.8);
+  border: 1px solid rgba(34, 211, 238, 0.15);
+  border-radius: 8px;
+}
+
+.trace-table-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+}
+
+.trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 260px;
+}
+
+.trace-table th,
+.trace-table td {
+  text-align: left;
+  padding: 6px 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.67rem;
+}
+
+.trace-table th {
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.trace-table td {
+  color: rgba(255, 255, 255, 0.57);
+  font-family: var(--font-body);
+}
+
+.trace-table-meta {
+  margin-top: 6px;
+  font-size: 0.64rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.trace-more-btn {
+  margin-top: 8px;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  background: rgba(34, 211, 238, 0.08);
+  color: rgba(103, 232, 249, 0.92);
+  border-radius: 7px;
+  font-size: 0.66rem;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.trace-more-btn:hover {
+  background: rgba(34, 211, 238, 0.14);
+  border-color: rgba(34, 211, 238, 0.42);
+}
+
+.trace-more-hint,
+.trace-empty-result,
+.trace-error {
+  margin-top: 8px;
+  font-size: 0.66rem;
+}
+
+.trace-more-hint,
+.trace-empty-result {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.trace-error {
+  color: rgba(248, 113, 113, 0.82);
+}
+
+/* ==========================================================================
    Slack Modal & Share Button
    ========================================================================== */
 
@@ -1644,6 +1889,97 @@ select.settings-input option {
 [data-theme="light"] .msg-action-btn:hover {
   border-color: rgba(0, 0, 0, 0.15);
   color: rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="light"] .trace-badge {
+  background: rgba(8, 145, 178, 0.9);
+  color: white;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+[data-theme="light"] .trace-backdrop {
+  background: rgba(17, 24, 39, 0.18);
+}
+
+[data-theme="light"] .trace-panel {
+  background: rgba(248, 249, 252, 0.98);
+  border-left-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .trace-panel-header {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .trace-panel-title {
+  color: rgba(0, 0, 0, 0.78);
+}
+
+[data-theme="light"] .trace-close-btn {
+  border-color: rgba(0, 0, 0, 0.1);
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .trace-close-btn:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  color: rgba(0, 0, 0, 0.66);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .trace-empty {
+  color: rgba(0, 0, 0, 0.46);
+}
+
+[data-theme="light"] .trace-card {
+  border-color: rgba(0, 0, 0, 0.09);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+[data-theme="light"] .trace-tool {
+  color: rgba(0, 0, 0, 0.77);
+}
+
+[data-theme="light"] .trace-query {
+  color: rgba(8, 145, 178, 0.92);
+  background: rgba(8, 145, 178, 0.05);
+  border-color: rgba(8, 145, 178, 0.18);
+}
+
+[data-theme="light"] .trace-table-wrap {
+  border-color: rgba(0, 0, 0, 0.09);
+}
+
+[data-theme="light"] .trace-table th,
+[data-theme="light"] .trace-table td {
+  border-bottom-color: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme="light"] .trace-table th {
+  color: rgba(0, 0, 0, 0.68);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .trace-table td {
+  color: rgba(0, 0, 0, 0.56);
+}
+
+[data-theme="light"] .trace-table-meta {
+  color: rgba(0, 0, 0, 0.46);
+}
+
+[data-theme="light"] .trace-more-hint,
+[data-theme="light"] .trace-empty-result {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .trace-more-btn {
+  border-color: rgba(8, 145, 178, 0.32);
+  background: rgba(8, 145, 178, 0.08);
+  color: rgba(8, 145, 178, 0.95);
+}
+
+[data-theme="light"] .trace-more-btn:hover {
+  border-color: rgba(8, 145, 178, 0.46);
+  background: rgba(8, 145, 178, 0.13);
 }
 [data-theme="light"] .slack-result-success {
   background: color-mix(in srgb, #22c55e 10%, white);

@@ -83,6 +83,15 @@
             <i data-lucide="sun" class="w-4 h-4"></i>
           </button>
           <button
+            id="trace-btn"
+            type="button"
+            class="trace-toggle-btn w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-cyan-300/80 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer relative"
+            title="分析トレース"
+          >
+            <i data-lucide="scan-search" class="w-4 h-4"></i>
+            <span id="trace-badge" class="trace-badge hidden">0</span>
+          </button>
+          <button
             id="settings-btn"
             type="button"
             class="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-cyan-300/80 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer"
@@ -238,6 +247,22 @@
       </div>
 
     </div>
+
+    <div id="trace-backdrop" class="trace-backdrop"></div>
+    <aside id="trace-panel" class="trace-panel" aria-label="分析トレース">
+      <div class="trace-panel-header">
+        <div class="trace-panel-title-wrap">
+          <i data-lucide="scan-search" class="w-3.5 h-3.5 text-cyan-300/80"></i>
+          <h2 class="trace-panel-title">分析トレース</h2>
+        </div>
+        <button id="trace-close" type="button" class="trace-close-btn" title="閉じる">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="trace-list" class="trace-list" role="log" aria-live="polite">
+        <p class="trace-empty">分析トレースはまだありません。</p>
+      </div>
+    </aside>
 
     <!-- Settings Panel Overlay -->
     <div id="settings-overlay" class="fixed inset-0 z-50 hidden">

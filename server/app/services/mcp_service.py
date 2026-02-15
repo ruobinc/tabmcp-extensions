@@ -9,6 +9,7 @@ from ..config.settings import Settings, TableauSettings
 from ..config.prompts import MCP_SYSTEM_PROMPT, SIMPLE_CHAT_FALLBACK_PROMPT, TABLEAU_ANALYSIS_FALLBACK_PROMPT, build_tableau_context_prompt
 from ..core.exceptions import MCPConnectionError, BedrockError
 from ..core.response_utils import extract_text_from_response, format_tool_execution_log, create_error_message
+from ..core.trace_formatter import build_trace_event
 from ..core.logging import get_mcp_logger
 
 
@@ -20,6 +21,9 @@ class MCPService:
         self.session: Optional[ClientSession] = None
         self.exit_stack = AsyncExitStack()
         self._is_connected = False
+        self._trace_events: List[Dict[str, Any]] = []
+        self._trace_sequence = 0
+        self._trace_preview_limit = 20
         self.logger = get_mcp_logger()
 
     def set_bedrock_service(self, bedrock_service: BedrockService):
@@ -145,6 +149,7 @@ class MCPService:
         """チャット履歴を含むクエリ処理"""
         start_time = time.time()
         message_count = len(messages)
+        self.reset_trace_events()
         self.logger.info(
             f"Processing chat with {message_count} messages",
             extra={"message_count": message_count, "has_mcp": self._is_connected}
@@ -237,12 +242,26 @@ class MCPService:
                     for content in tool_use_blocks:
                         try:
                             result = await self.call_tool(content.name, content.input)
+                            result_content = result.content if hasattr(result, 'content') else result
+                            self.record_trace_event(
+                                tool_name=content.name,
+                                tool_args=content.input,
+                                tool_result=result_content,
+                                status="success",
+                            )
                             tool_results.append({
                                 "type": "tool_result",
                                 "tool_use_id": content.id,
-                                "content": result.content if hasattr(result, 'content') else str(result),
+                                "content": result_content,
                             })
                         except Exception as e:
+                            self.record_trace_event(
+                                tool_name=content.name,
+                                tool_args=content.input,
+                                tool_result=None,
+                                status="error",
+                                error_message=str(e),
+                            )
                             tool_results.append({
                                 "type": "tool_result",
                                 "tool_use_id": content.id,
@@ -289,6 +308,36 @@ class MCPService:
         """リソースクリーンアップ"""
         if self._is_connected:
             await self.exit_stack.aclose()
+
+    def reset_trace_events(self):
+        """Clear trace events for the current chat request."""
+        self._trace_events = []
+        self._trace_sequence = 0
+
+    def record_trace_event(
+        self,
+        tool_name: str,
+        tool_args: Dict[str, Any],
+        tool_result: Any,
+        status: str,
+        error_message: Optional[str] = None,
+    ):
+        """Record a display-friendly trace event for analysis transparency."""
+        self._trace_sequence += 1
+        event = build_trace_event(
+            sequence=self._trace_sequence,
+            tool_name=tool_name,
+            tool_args=tool_args,
+            tool_result=tool_result,
+            status=status,
+            preview_limit=self._trace_preview_limit,
+            error_message=error_message,
+        )
+        self._trace_events.append(event)
+
+    def get_trace_events(self) -> List[Dict[str, Any]]:
+        """Get collected trace events for the latest chat request."""
+        return list(self._trace_events)
 
     @property
     def is_connected(self) -> bool:
