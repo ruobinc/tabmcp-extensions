@@ -1710,13 +1710,15 @@ select.settings-input option {
 
 [data-theme="light"] #settings-btn,
 [data-theme="light"] #reset-btn,
-[data-theme="light"] #theme-btn {
+[data-theme="light"] #theme-btn,
+[data-theme="light"] #trace-btn {
   color: rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="light"] #settings-btn:hover,
 [data-theme="light"] #reset-btn:hover,
-[data-theme="light"] #theme-btn:hover {
+[data-theme="light"] #theme-btn:hover,
+[data-theme="light"] #trace-btn:hover {
   color: var(--color-cyan);
   background: rgba(0, 0, 0, 0.04);
 }
