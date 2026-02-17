@@ -52,3 +52,16 @@ def test_record_trace_event_error_keeps_message_and_increments_sequence():
     assert events[0]["status"] == "error"
     assert events[0]["error_message"] == "tool failed"
     assert events[1]["sequence"] == 2
+
+
+def test_reset_trace_events_clears_dual_lens_payload():
+    service = MCPService(_make_settings())
+    service._dual_lens_payload = {"executive": {}, "analyst": {}}
+    service._trace_events = [{"tool_name": "dummy"}]
+    service._trace_sequence = 5
+
+    service.reset_trace_events()
+
+    assert service.get_trace_events() == []
+    assert service.get_dual_lens_payload() is None
+    assert service._trace_sequence == 0
