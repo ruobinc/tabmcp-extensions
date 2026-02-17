@@ -1,5 +1,7 @@
-from pydantic import BaseModel, field_validator
-from typing import List, Literal, Optional
+from pydantic import BaseModel, Field
+from typing import Annotated, List, Literal, Optional
+
+MaxTokens = Annotated[int, Field(ge=100, le=200000)]
 
 
 class ChatMessage(BaseModel):
@@ -21,7 +23,7 @@ class ChatRequest(BaseModel):
     aws_region: str
     aws_bearer_token: str
     bedrock_model_id: str
-    max_tokens: int
+    max_tokens: MaxTokens
     response_mode: Literal["standard", "executive", "analyst"] = "standard"
     # Tableau設定（オプション、フロントエンドから送信）
     tableau_server: Optional[str] = None
@@ -36,13 +38,6 @@ class ChatRequest(BaseModel):
     # Tableauダッシュボードコンテキスト
     tableau_context: Optional[TableauContext] = None
 
-    @field_validator('max_tokens')
-    @classmethod
-    def validate_max_tokens(cls, v):
-        if v < 100 or v > 200000:
-            raise ValueError('max_tokens must be between 100 and 200000')
-        return v
-
 
 class CreateReportRequest(BaseModel):
     content: str  # Bot message content to visualize
@@ -51,14 +46,7 @@ class CreateReportRequest(BaseModel):
     aws_region: str
     aws_bearer_token: str
     bedrock_model_id: str
-    max_tokens: int
-
-    @field_validator('max_tokens')
-    @classmethod
-    def validate_max_tokens(cls, v):
-        if v < 100 or v > 200000:
-            raise ValueError('max_tokens must be between 100 and 200000')
-        return v
+    max_tokens: MaxTokens
 
 
 class JWTRequest(BaseModel):
@@ -88,11 +76,4 @@ class BedrockSettingsRequest(BaseModel):
     aws_region: str
     aws_bearer_token: str
     bedrock_model_id: str
-    max_tokens: int
-
-    @field_validator('max_tokens')
-    @classmethod
-    def validate_max_tokens(cls, v):
-        if v < 100 or v > 200000:
-            raise ValueError('max_tokens must be between 100 and 200000')
-        return v
+    max_tokens: MaxTokens

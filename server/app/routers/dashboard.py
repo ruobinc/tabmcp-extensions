@@ -1,5 +1,6 @@
 import time
 import uuid
+from typing import Awaitable, Callable
 from fastapi import APIRouter
 from ..models.requests import CreateReportRequest
 from ..models.responses import CreateReportResponse
@@ -12,127 +13,61 @@ router = APIRouter(prefix="/api", tags=["dashboard"])
 logger = get_api_logger()
 
 
-@router.post("/create_report", response_model=CreateReportResponse)
-async def create_report(request: CreateReportRequest) -> CreateReportResponse:
-    """レポート作成"""
+def _make_dashboard_service(request: CreateReportRequest) -> DashboardService:
+    bedrock_service = BedrockService(
+        aws_region=request.aws_region,
+        aws_bearer_token=request.aws_bearer_token,
+        bedrock_model_id=request.bedrock_model_id,
+        max_tokens=request.max_tokens,
+    )
+    return DashboardService(bedrock_service)
+
+
+async def _create_html_content(
+    request: CreateReportRequest,
+    operation: str,
+    generator: Callable[[str], Awaitable[str]],
+) -> CreateReportResponse:
     start_time = time.time()
     request_id = str(uuid.uuid4())
-    content_length = len(request.content)
 
     logger.info(
-        "Report creation request received",
+        f"{operation} creation request received",
         extra={
             "request_id": request_id,
-            "content_length": content_length,
-            "timestamp": request.timestamp
-        }
+            "content_length": len(request.content),
+            "timestamp": request.timestamp,
+        },
     )
 
     try:
-        # BedrockServiceをインスタンス化
-        bedrock_service = BedrockService(
-            aws_region=request.aws_region,
-            aws_bearer_token=request.aws_bearer_token,
-            bedrock_model_id=request.bedrock_model_id,
-            max_tokens=request.max_tokens
-        )
-
-        # DashboardServiceをインスタンス化
-        dashboard_service = DashboardService(bedrock_service)
-
-        response_text = await dashboard_service.generate_dashboard_code(request.content)
+        response_text = await generator(request.content)
         duration = time.time() - start_time
-
         logger.info(
-            "Report creation completed successfully",
-            extra={
-                "request_id": request_id,
-                "duration": duration,
-                "response_length": len(response_text)
-            }
+            f"{operation} creation completed successfully",
+            extra={"request_id": request_id, "duration": duration, "response_length": len(response_text)},
         )
-
-        return CreateReportResponse(
-            code=response_text,
-            timestamp=request.timestamp,
-            success=True
-        )
-
+        return CreateReportResponse(code=response_text, timestamp=request.timestamp, success=True)
     except Exception as e:
         duration = time.time() - start_time
         logger.error(
-            "Report creation failed",
-            extra={
-                "request_id": request_id,
-                "error": str(e),
-                "duration": duration
-            }
+            f"{operation} creation failed",
+            extra={"request_id": request_id, "error": str(e), "duration": duration},
         )
         return CreateReportResponse(
-            code=f"// {create_error_message('レポート作成')}",
+            code=f"// {create_error_message(f'{operation}作成')}",
             timestamp=request.timestamp,
-            success=False
+            success=False,
         )
+
+
+@router.post("/create_report", response_model=CreateReportResponse)
+async def create_report(request: CreateReportRequest) -> CreateReportResponse:
+    service = _make_dashboard_service(request)
+    return await _create_html_content(request, "Report", service.generate_dashboard_code)
 
 
 @router.post("/create_chart", response_model=CreateReportResponse)
 async def create_chart(request: CreateReportRequest) -> CreateReportResponse:
-    """チャート作成"""
-    start_time = time.time()
-    request_id = str(uuid.uuid4())
-    content_length = len(request.content)
-
-    logger.info(
-        "Chart creation request received",
-        extra={
-            "request_id": request_id,
-            "content_length": content_length,
-            "timestamp": request.timestamp
-        }
-    )
-
-    try:
-        # BedrockServiceをインスタンス化
-        bedrock_service = BedrockService(
-            aws_region=request.aws_region,
-            aws_bearer_token=request.aws_bearer_token,
-            bedrock_model_id=request.bedrock_model_id,
-            max_tokens=request.max_tokens
-        )
-
-        # DashboardServiceをインスタンス化
-        dashboard_service = DashboardService(bedrock_service)
-
-        response_text = await dashboard_service.generate_chart_code(request.content)
-        duration = time.time() - start_time
-
-        logger.info(
-            "Chart creation completed successfully",
-            extra={
-                "request_id": request_id,
-                "duration": duration,
-                "response_length": len(response_text)
-            }
-        )
-
-        return CreateReportResponse(
-            code=response_text,
-            timestamp=request.timestamp,
-            success=True
-        )
-
-    except Exception as e:
-        duration = time.time() - start_time
-        logger.error(
-            "Chart creation failed",
-            extra={
-                "request_id": request_id,
-                "error": str(e),
-                "duration": duration
-            }
-        )
-        return CreateReportResponse(
-            code=f"// {create_error_message('チャート作成')}",
-            timestamp=request.timestamp,
-            success=False
-        )
+    service = _make_dashboard_service(request)
+    return await _create_html_content(request, "Chart", service.generate_chart_code)
