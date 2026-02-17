@@ -16,7 +16,7 @@ from ..config.prompts import (
 )
 from ..core.exceptions import MCPConnectionError, BedrockError
 from ..core.response_utils import extract_text_from_response, format_tool_execution_log, create_error_message
-from ..core.trace_formatter import build_trace_event
+from .trace_recorder import TraceRecorder
 from ..core.dual_lens_formatter import (
     parse_dual_lens_json,
     normalize_dual_lens_payload,
@@ -33,9 +33,7 @@ class MCPService:
         self.session: Optional[ClientSession] = None
         self.exit_stack = AsyncExitStack()
         self._is_connected = False
-        self._trace_events: List[Dict[str, Any]] = []
-        self._trace_sequence = 0
-        self._trace_preview_limit = 20
+        self._trace = TraceRecorder()
         self._dual_lens_payload: Optional[Dict[str, Any]] = None
         self.logger = get_mcp_logger()
 
@@ -334,8 +332,7 @@ class MCPService:
 
     def reset_trace_events(self):
         """Clear trace events for the current chat request."""
-        self._trace_events = []
-        self._trace_sequence = 0
+        self._trace.reset()
         self._dual_lens_payload = None
 
     def record_trace_event(
@@ -347,21 +344,17 @@ class MCPService:
         error_message: Optional[str] = None,
     ):
         """Record a display-friendly trace event for analysis transparency."""
-        self._trace_sequence += 1
-        event = build_trace_event(
-            sequence=self._trace_sequence,
+        self._trace.record(
             tool_name=tool_name,
             tool_args=tool_args,
             tool_result=tool_result,
             status=status,
-            preview_limit=self._trace_preview_limit,
             error_message=error_message,
         )
-        self._trace_events.append(event)
 
     def get_trace_events(self) -> List[Dict[str, Any]]:
         """Get collected trace events for the latest chat request."""
-        return list(self._trace_events)
+        return self._trace.get_events()
 
     def set_dual_lens_payload(self, response_text: str, trace_events: List[Dict[str, Any]]):
         """Generate dual-lens payload from chat answer and trace; fallback on any failure."""
