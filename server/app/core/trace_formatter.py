@@ -12,6 +12,7 @@ def build_trace_event(
     status: str,
     preview_limit: int = 20,
     error_message: str | None = None,
+    timestamp: str | None = None,
 ) -> dict[str, Any]:
     args = tool_args or {}
     query_text = _extract_query_text(tool_name, args)
@@ -36,6 +37,7 @@ def build_trace_event(
         "has_more": total_rows > len(preview_rows),
         "status": status,
         "error_message": error_message,
+        "timestamp": timestamp,
     }
 
 

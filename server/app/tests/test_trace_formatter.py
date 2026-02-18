@@ -97,3 +97,26 @@ def test_build_trace_event_parses_json_string_from_tool_text_block():
 
     assert event["table_preview"]["columns"] == ["id", "name"]
     assert event["table_preview"]["rows"] == [["view-1", "Revenue"]]
+
+
+def test_build_trace_event_includes_timestamp_when_provided():
+    event = build_trace_event(
+        sequence=1,
+        tool_name="list-views",
+        tool_args={"filter": "name:eq:Sales"},
+        tool_result=[],
+        status="success",
+        timestamp="2026-02-18T14:32:05.123456",
+    )
+    assert event["timestamp"] == "2026-02-18T14:32:05.123456"
+
+
+def test_build_trace_event_timestamp_defaults_to_none():
+    event = build_trace_event(
+        sequence=1,
+        tool_name="list-views",
+        tool_args={},
+        tool_result=[],
+        status="success",
+    )
+    assert event["timestamp"] is None
