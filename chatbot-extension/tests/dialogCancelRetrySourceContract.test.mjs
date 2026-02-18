@@ -25,11 +25,11 @@ test("dialog integrates cancel + retry flow contracts", () => {
   assert.match(source, /retryLastTurn/);
   assert.match(source, /const activeActions = botWrapper\.querySelector\("\.msg-actions"\)/);
   assert.match(source, /botWrapper\.style\.display = "none"/);
-  assert.match(source, /const retryThinkingEl = addThinking\(\)/);
+  assert.match(source, /const retryThinkingEl = renderer\.addThinking\(\)/);
   assert.match(source, /retryThinkingEl\.remove\(\)/);
   assert.match(source, /botWrapper\.style\.display = ""/);
   assert.match(source, /let completedTurn = null/);
-  assert.match(source, /setSending\(false\);[\s\S]*createBotMessageActions\(completedTurn\.botWrapper/);
+  assert.match(source, /setSending\(false\);[\s\S]*renderer\.createBotMessageActions\(completedTurn\.botWrapper/);
   assert.match(source, /classifyRequestError/);
   assert.match(source, /messageKind/);
   assert.doesNotMatch(source, /renderMarkdownInto\(botBubble,\s*"再試行中\.\.\."\)/);

@@ -6,24 +6,21 @@
 import { getChatReply, resetConversation, retryLastTurn } from "./chatService.js";
 import { initSettingsPanel } from "./settingsManager.js";
 import { initFilterBar } from "./filterManager.js";
-import { openSlackModal } from "./slackModal.js";
 import { getUserFacingErrorMessage } from "./errorMessageMapper.js";
 import { normalizeChatReply } from "./chatReplyNormalizer.js";
 import { formatBotReplyForMode } from "./chatResponseModeFormatter.js";
 import {
   createTurnId,
-  canShowRetryAction,
   getUserBubbleClass,
-  shouldRenderBotActions,
   classifyRequestError,
 } from "./messageActionState.js";
 import { getPreferredTheme, applyTheme, toggleTheme } from "./themeManager.js";
 import { initTracePanel } from "./tracePanel.js";
+import { initMessageRenderer } from "./messageRenderer.js";
 
 const messagesEl = document.getElementById("messages");
 const composerEl = document.getElementById("composer");
 const promptEl = document.getElementById("prompt");
-const toolbarEl = document.getElementById("toolbar");
 const quickPromptsBtn = document.getElementById("quick-prompts-btn");
 const quickPromptsDropdown = document.getElementById("quick-prompts-dropdown");
 const welcomeEl = document.getElementById("welcome");
@@ -39,6 +36,7 @@ const responseModeBtn = document.getElementById("response-mode-btn");
 const responseModeDropdown = document.getElementById("response-mode-dropdown");
 
 let tracePanel = null;
+let renderer = null;
 
 const state = {
   history: [],
@@ -101,152 +99,6 @@ function hideWelcome() {
   }
 }
 
-function renderMarkdownInto(element, text) {
-  if (window.marked && window.DOMPurify) {
-    marked.setOptions({
-      breaks: true,
-      gfm: true,
-      headerIds: false,
-      mangle: false
-    });
-
-    const rawHtml = marked.parse(text);
-    const cleanHtml = DOMPurify.sanitize(rawHtml, {
-      ALLOWED_TAGS: ["p", "br", "strong", "em", "u", "s", "code", "pre", "a", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td"],
-      ALLOWED_ATTR: ["href", "target", "rel", "class"]
-    });
-    element.innerHTML = cleanHtml;
-  } else {
-    element.textContent = text;
-  }
-}
-
-function removePreviousMessageActions() {
-  const prevActions = messagesEl.querySelector(".msg-actions");
-  if (prevActions) prevActions.remove();
-}
-
-function createBotMessageActions(wrapper, safeText, { turnId, messageKind = "reply" } = {}) {
-  if (!wrapper || !shouldRenderBotActions({ role: "bot", messageKind })) return;
-
-  removePreviousMessageActions();
-
-  const actions = document.createElement("div");
-  actions.className = "msg-actions";
-
-  const copyBtn = document.createElement("button");
-  copyBtn.className = "msg-action-btn";
-  copyBtn.dataset.tooltip = "コピー";
-  copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i>';
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(safeText);
-      copyBtn.dataset.tooltip = "コピー済み";
-      copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i>';
-      if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
-      setTimeout(() => {
-        copyBtn.dataset.tooltip = "コピー";
-        copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i>';
-        if (window.lucide) lucide.createIcons({ nodes: [copyBtn] });
-      }, 2000);
-    } catch {
-      // no-op
-    }
-  });
-
-  const slackBtn = document.createElement("button");
-  slackBtn.className = "msg-action-btn";
-  slackBtn.dataset.tooltip = "Slack投稿";
-  slackBtn.innerHTML = '<i data-lucide="slack" class="w-3 h-3"></i>';
-  slackBtn.addEventListener("click", () => openSlackModal(safeText));
-
-  const retryVisible = canShowRetryAction({
-    role: "bot",
-    turnId,
-    latestTurnId: state.lastCompletedTurn?.turnId || null,
-    sending: state.sending,
-  });
-  let retryBtn = null;
-  if (retryVisible) {
-    retryBtn = document.createElement("button");
-    retryBtn.className = "msg-action-btn msg-retry-btn";
-    retryBtn.dataset.tooltip = "もう一度試す";
-    retryBtn.innerHTML = '<i data-lucide="rotate-ccw" class="w-3 h-3"></i>';
-    retryBtn.addEventListener("click", () => {
-      handleRetry(turnId);
-    });
-  }
-
-  actions.appendChild(copyBtn);
-  actions.appendChild(slackBtn);
-  if (retryBtn) actions.appendChild(retryBtn);
-  wrapper.appendChild(actions);
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [actions] });
-  }
-}
-
-function addMessage(role, text, options = {}) {
-  const {
-    turnId = null,
-    messageKind = "reply",
-    userStatus = "normal",
-    recordHistory = true,
-  } = options;
-
-  hideWelcome();
-  const safeText = typeof text === "string" ? text : String(text ?? "");
-
-  const wrapper = document.createElement("div");
-  wrapper.className = `flex ${role === "user" ? "justify-end" : "flex-col items-start"} animate-message-in`;
-  if (turnId) wrapper.dataset.turnId = turnId;
-  wrapper.dataset.messageKind = messageKind;
-
-  const row = document.createElement("div");
-  row.className = `flex items-start gap-3 max-w-[85%] ${role === "user" ? "flex-row-reverse" : ""}`;
-
-  // Avatar
-  const avatar = document.createElement("div");
-  if (role === "bot") {
-    avatar.className = "bot-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
-  } else {
-    avatar.className = "user-avatar mt-0.5";
-    avatar.innerHTML = '<i data-lucide="user-round" class="w-3.5 h-3.5 text-indigo-300"></i>';
-  }
-  row.appendChild(avatar);
-
-  // Bubble
-  const bubble = document.createElement("div");
-  if (role === "bot") {
-    bubble.className = "bot-message prose-dark";
-    renderMarkdownInto(bubble, safeText);
-  } else {
-    bubble.className = getUserBubbleClass(userStatus);
-    bubble.textContent = safeText;
-  }
-
-  row.appendChild(bubble);
-  wrapper.appendChild(row);
-  messagesEl.appendChild(wrapper);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [wrapper] });
-  }
-
-  // 最新のボットメッセージにアクション行を追加
-  if (role === "bot" && shouldRenderBotActions({ role, messageKind })) {
-    createBotMessageActions(wrapper, safeText, { turnId, messageKind });
-  }
-
-  if (recordHistory) {
-    state.history.push({ role, text: safeText, messageKind, turnId });
-  }
-  return wrapper;
-}
-
 function createNextTurnId() {
   state.turnSequence += 1;
   return createTurnId(state.turnSequence);
@@ -258,40 +110,6 @@ function markUserMessageCancelled(wrapper) {
   if (bubble) {
     bubble.className = getUserBubbleClass("cancelled");
   }
-}
-
-function addThinking() {
-  hideWelcome();
-
-  const wrapper = document.createElement("div");
-  wrapper.className = "flex justify-start animate-message-in";
-
-  const row = document.createElement("div");
-  row.className = "flex items-start gap-3";
-
-  const avatar = document.createElement("div");
-  avatar.className = "bot-avatar mt-0.5";
-  avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
-
-  const dots = document.createElement("div");
-  dots.className = "flex items-center gap-1.5 py-3 px-1";
-  for (let i = 0; i < 3; i++) {
-    const dot = document.createElement("span");
-    dot.className = "typing-dot";
-    dots.appendChild(dot);
-  }
-
-  row.appendChild(avatar);
-  row.appendChild(dots);
-  wrapper.appendChild(row);
-  messagesEl.appendChild(wrapper);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [wrapper] });
-  }
-
-  return wrapper;
 }
 
 function autoResize() {
@@ -380,14 +198,14 @@ async function handleSend(text) {
   let completedTurn = null;
 
   setSending(true);
-  const userWrapper = addMessage("user", trimmed, {
+  const userWrapper = renderer.addMessage("user", trimmed, {
     turnId,
     userStatus: "normal",
   });
   promptEl.value = "";
   autoResize();
 
-  const thinkingEl = addThinking();
+  const thinkingEl = renderer.addThinking();
 
   try {
     const reply = await getChatReply({
@@ -410,7 +228,7 @@ async function handleSend(text) {
       botText: formattedMessage,
       botWrapper: null,
     };
-    const botWrapper = addMessage("bot", formattedMessage, {
+    const botWrapper = renderer.addMessage("bot", formattedMessage, {
       turnId,
       messageKind: "reply",
     });
@@ -422,13 +240,13 @@ async function handleSend(text) {
     const errorType = classifyRequestError(error);
     if (errorType === "cancelled") {
       markUserMessageCancelled(userWrapper);
-      addMessage("bot", "送信をキャンセルしました。", {
+      renderer.addMessage("bot", "送信をキャンセルしました。", {
         messageKind: "notice",
       });
     } else {
       console.error("Chat error:", error);
       const errorMessage = getUserFacingErrorMessage(error);
-      addMessage("bot", errorMessage, {
+      renderer.addMessage("bot", errorMessage, {
         messageKind: "notice",
       });
     }
@@ -436,7 +254,7 @@ async function handleSend(text) {
     state.activeRequest = null;
     setSending(false);
     if (completedTurn?.botWrapper) {
-      createBotMessageActions(completedTurn.botWrapper, completedTurn.botText, {
+      renderer.createBotMessageActions(completedTurn.botWrapper, completedTurn.botText, {
         turnId: completedTurn.turnId,
         messageKind: "reply",
       });
@@ -461,7 +279,7 @@ async function handleRetry(turnId) {
   if (activeActions) activeActions.remove();
   botWrapper.style.display = "none";
 
-  const retryThinkingEl = addThinking();
+  const retryThinkingEl = renderer.addThinking();
   const controller = new AbortController();
   state.activeRequest = { kind: "retry", turnId, controller };
   setSending(true);
@@ -478,20 +296,20 @@ async function handleRetry(turnId) {
       dualLens: normalizedReply.dualLens,
       responseMode: state.responseMode,
     });
-    renderMarkdownInto(botBubble, formattedMessage);
+    renderer.renderMarkdownInto(botBubble, formattedMessage);
     targetTurn.botText = formattedMessage;
     tracePanel.appendTraceEvents(normalizedReply.trace);
   } catch (error) {
     const errorType = classifyRequestError(error);
-    renderMarkdownInto(botBubble, previousText);
+    renderer.renderMarkdownInto(botBubble, previousText);
     if (errorType === "cancelled") {
-      addMessage("bot", "再試行をキャンセルしました。", {
+      renderer.addMessage("bot", "再試行をキャンセルしました。", {
         messageKind: "notice",
       });
     } else {
       console.error("Retry error:", error);
       const errorMessage = getUserFacingErrorMessage(error);
-      addMessage("bot", errorMessage, {
+      renderer.addMessage("bot", errorMessage, {
         messageKind: "notice",
       });
     }
@@ -500,7 +318,7 @@ async function handleRetry(turnId) {
     botWrapper.style.display = "";
     state.activeRequest = null;
     setSending(false);
-    createBotMessageActions(botWrapper, targetTurn.botText, {
+    renderer.createBotMessageActions(botWrapper, targetTurn.botText, {
       turnId: targetTurn.turnId,
       messageKind: "reply",
     });
@@ -631,12 +449,19 @@ function bindEvents() {
 
   const themeBtn = document.getElementById("theme-btn");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
-
 }
 
 async function init() {
   applyTheme(getPreferredTheme());
   setResponseMode("standard");
+
+  renderer = initMessageRenderer({
+    messagesEl,
+    state,
+    onRetry: handleRetry,
+    onBeforeMessage: hideWelcome,
+  });
+
   bindEvents();
   autoResize();
   setSendButtonMode("send");
