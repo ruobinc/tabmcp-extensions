@@ -46,6 +46,7 @@ const state = {
   traceLog: [],
   tracePanelOpen: false,
   unseenTraceCount: 0,
+  lastElapsedMs: null,
   responseMode: "standard",
   turnSequence: 0,
   activeRequest: null,
@@ -234,7 +235,7 @@ async function handleSend(text) {
     });
     state.lastCompletedTurn.botWrapper = botWrapper;
     completedTurn = state.lastCompletedTurn;
-    tracePanel.appendTraceEvents(normalizedReply.trace);
+    tracePanel.appendTraceEvents(normalizedReply.trace, reply.elapsedMs);
   } catch (error) {
     thinkingEl.remove();
     const errorType = classifyRequestError(error);
@@ -298,7 +299,7 @@ async function handleRetry(turnId) {
     });
     renderer.renderMarkdownInto(botBubble, formattedMessage);
     targetTurn.botText = formattedMessage;
-    tracePanel.appendTraceEvents(normalizedReply.trace);
+    tracePanel.appendTraceEvents(normalizedReply.trace, reply.elapsedMs);
   } catch (error) {
     const errorType = classifyRequestError(error);
     renderer.renderMarkdownInto(botBubble, previousText);
@@ -337,6 +338,7 @@ function handleReset() {
   state.welcomeVisible = true;
   state.traceLog = [];
   state.unseenTraceCount = 0;
+  state.lastElapsedMs = null;
   state.turnSequence = 0;
   state.lastCompletedTurn = null;
   tracePanel.updateTraceBadge();
