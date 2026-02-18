@@ -11,7 +11,7 @@ function toTraceText(value) {
   return String(value);
 }
 
-function normalizeTraceEvent(event, fallbackSequence) {
+function normalizeTraceEvent(event, overrideSequence) {
   const tablePreview = event?.table_preview || null;
   const columns = Array.isArray(tablePreview?.columns) ? tablePreview.columns.map(toTraceText) : [];
   const rows = Array.isArray(tablePreview?.rows)
@@ -21,7 +21,7 @@ function normalizeTraceEvent(event, fallbackSequence) {
     : [];
 
   return {
-    sequence: Number(event?.sequence) || fallbackSequence,
+    sequence: overrideSequence,
     toolName: toTraceText(event?.tool_name || "unknown-tool"),
     queryText: toTraceText(event?.query_text || ""),
     status: event?.status === "error" ? "error" : "success",
@@ -31,6 +31,7 @@ function normalizeTraceEvent(event, fallbackSequence) {
     columns,
     rows,
     visibleRows: Math.min(TRACE_INITIAL_ROWS, rows.length),
+    timestamp: toTraceText(event?.timestamp || ""),
   };
 }
 
@@ -184,10 +185,17 @@ export function initTracePanel({ traceBtn, tracePanelEl, traceBackdropEl, traceC
     }
   }
 
-  function appendTraceEvents(events) {
+  function appendTraceEvents(events, elapsedMs) {
     if (!Array.isArray(events) || events.length === 0) return;
-    const normalized = events.map((event) => normalizeTraceEvent(event, state.traceLog.length + 1));
+    const baseSequence = state.traceLog.length;
+    const normalized = events.map((event, index) =>
+      normalizeTraceEvent(event, baseSequence + index + 1)
+    );
     state.traceLog.push(...normalized);
+
+    if (typeof elapsedMs === "number") {
+      state.lastElapsedMs = elapsedMs;
+    }
 
     if (!state.tracePanelOpen) {
       state.unseenTraceCount += normalized.length;
