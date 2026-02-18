@@ -15,7 +15,12 @@ test("chat dialog keeps a single send button and no dedicated cancel button", ()
 });
 
 test("styles include stop mode for send button and cancelled user styles", () => {
-  const css = read("styles.css");
+  const mainCss = read("styles.css");
+  // Support both monolithic and split styles (via @import)
+  const imports = [...mainCss.matchAll(/@import\s+url\(["'](.+?)["']\)/g)];
+  const css = imports.length > 0
+    ? imports.map(m => read(m[1])).join("\n")
+    : mainCss;
   assert.match(css, /\.send-btn-stop/);
   assert.match(css, /\.user-bubble-cancelled/);
 });

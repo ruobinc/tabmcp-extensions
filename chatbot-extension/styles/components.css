@@ -1,0 +1,529 @@
+/* ==========================================================================
+   Reduced Motion
+   ========================================================================== */
+
+/* ==========================================================================
+   Settings Panel
+   ========================================================================== */
+
+/* Slide-in animation */
+.settings-panel {
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-panel.open {
+  transform: translateX(0);
+}
+
+/* Field group */
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-label {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.3);
+  letter-spacing: 0.02em;
+}
+
+/* Input / Select shared base */
+.settings-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.8);
+  background: var(--color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.settings-input::placeholder {
+  color: rgba(255, 255, 255, 0.12);
+}
+
+.settings-input:focus {
+  border-color: rgba(34, 211, 238, 0.25);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.06);
+}
+
+/* Select dropdown style */
+select.settings-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2322d3ee' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+select.settings-input option {
+  background: var(--color-surface-2);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Eye toggle button for password fields */
+.settings-eye-btn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.settings-eye-btn:hover {
+  color: rgba(34, 211, 238, 0.5);
+}
+
+/* Scrollbar inside settings panel */
+.settings-scrollbar::-webkit-scrollbar {
+  width: 3px;
+}
+
+.settings-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.settings-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.1);
+  border-radius: 4px;
+}
+
+/* Toast animation */
+.settings-toast-show {
+  opacity: 1 !important;
+  transform: translate(-50%, 0) !important;
+}
+
+/* Auth section visibility toggle */
+.auth-section-wrapper {
+  overflow: hidden;
+  max-height: 500px;
+  opacity: 1;
+  transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.25s ease;
+}
+
+.auth-section-wrapper.auth-section-hidden {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Gear icon spin on hover */
+#settings-btn:hover i {
+  animation: gear-spin 0.6s ease;
+}
+
+@keyframes gear-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(90deg); }
+}
+
+/* ==========================================================================
+   Filter Buttons & Dropdowns
+   ========================================================================== */
+
+.filter-dropdown {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
+.filter-dropdown .filter-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.filter-dropdown .filter-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.filter-dropdown .filter-item input[type="checkbox"] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.filter-dropdown .filter-item input[type="checkbox"]:checked {
+  background: var(--color-cyan);
+  border-color: var(--color-cyan);
+}
+
+.filter-dropdown .filter-item input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0.5px;
+  width: 5px;
+  height: 8px;
+  border: solid #0c0c18;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.filter-dropdown .filter-item-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-dropdown .filter-actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.375rem 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  margin-top: 0.25rem;
+}
+
+.filter-dropdown .filter-action-btn {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: color 0.15s ease;
+  background: none;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.filter-dropdown .filter-action-btn:hover {
+  color: var(--color-cyan);
+}
+
+.filter-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.filter-loading .spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  border-top-color: var(--color-cyan);
+  border-radius: 50%;
+  animation: spin-border 0.6s linear infinite;
+}
+
+/* ==========================================================================
+   Slack Modal & Share Button
+   ========================================================================== */
+
+/* Modal overlay */
+.slack-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+.slack-modal {
+  width: 90%;
+  max-width: 480px;
+  max-height: 85vh;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideUp 0.25s ease;
+}
+.slack-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.slack-modal-title {
+  font-family: "Outfit", sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.slack-modal-close {
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+  transition: color 0.15s;
+}
+.slack-modal-close:hover {
+  color: var(--color-text-primary);
+}
+.slack-modal-content {
+  padding: 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+}
+.slack-modal-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.375rem;
+}
+.slack-modal-label + .slack-modal-label {
+  margin-top: 1rem;
+}
+.slack-modal-select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  font-size: 0.85rem;
+  outline: none;
+  margin-bottom: 1rem;
+}
+.slack-modal-select:focus {
+  border-color: var(--color-cyan);
+}
+.slack-modal-textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  font-size: 0.85rem;
+  font-family: "Source Sans 3", sans-serif;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+}
+.slack-modal-textarea:focus {
+  border-color: var(--color-cyan);
+}
+.slack-modal-result {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.8rem;
+}
+.slack-result-success {
+  background: color-mix(in srgb, #22c55e 15%, transparent);
+  color: #4ade80;
+  border: 1px solid color-mix(in srgb, #22c55e 30%, transparent);
+}
+.slack-result-error {
+  background: color-mix(in srgb, #ef4444 15%, transparent);
+  color: #f87171;
+  border: 1px solid color-mix(in srgb, #ef4444 30%, transparent);
+}
+.slack-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+.slack-modal-btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: none;
+}
+.slack-modal-btn-cancel {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+.slack-modal-btn-cancel:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-secondary);
+}
+.slack-modal-btn-send {
+  background: var(--color-cyan);
+  color: #000;
+  font-weight: 600;
+}
+.slack-modal-btn-send:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.slack-modal-btn-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Light Theme — Components
+   ========================================================================== */
+
+/* --- Filter dropdowns --- */
+
+[data-theme="light"] .filter-dropdown {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .filter-dropdown .filter-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .filter-dropdown .filter-item input[type="checkbox"] {
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .filter-dropdown .filter-item input[type="checkbox"]:checked::after {
+  border-color: #fff;
+}
+
+[data-theme="light"] .filter-dropdown .filter-item-label {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="light"] .filter-dropdown .filter-actions {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .filter-dropdown .filter-action-btn {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] .filter-dropdown .filter-action-btn:hover {
+  color: var(--color-cyan);
+}
+
+[data-theme="light"] .filter-loading .spinner {
+  border-color: rgba(0, 0, 0, 0.08);
+  border-top-color: var(--color-cyan);
+}
+
+/* --- Settings panel --- */
+
+[data-theme="light"] #settings-panel {
+  background: rgba(248, 249, 252, 0.97);
+  border-left-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] #settings-panel .border-b,
+[data-theme="light"] #settings-panel .border-t {
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] #settings-panel h2 {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] #settings-close {
+  color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] #settings-close:hover {
+  color: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .settings-label {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="light"] .settings-input {
+  color: rgba(0, 0, 0, 0.8);
+  background: var(--color-surface);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .settings-input::placeholder {
+  color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .settings-input:focus {
+  border-color: rgba(8, 145, 178, 0.3);
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.08);
+}
+
+[data-theme="light"] select.settings-input option {
+  background: var(--color-surface);
+  color: rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="light"] .settings-eye-btn {
+  color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .settings-eye-btn:hover {
+  color: rgba(8, 145, 178, 0.6);
+}
+
+[data-theme="light"] .settings-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.1);
+}
+
+[data-theme="light"] #settings-content .h-px {
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.06), transparent) !important;
+}
+
+[data-theme="light"] #settings-content h3 {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] #settings-backdrop {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* --- Slack modal --- */
+
+[data-theme="light"] .slack-result-success {
+  background: color-mix(in srgb, #22c55e 10%, white);
+  color: #16a34a;
+  border-color: color-mix(in srgb, #22c55e 30%, transparent);
+}
+[data-theme="light"] .slack-result-error {
+  background: color-mix(in srgb, #ef4444 10%, white);
+  color: #dc2626;
+  border-color: color-mix(in srgb, #ef4444 30%, transparent);
+}
