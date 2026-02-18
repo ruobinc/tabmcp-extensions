@@ -139,6 +139,18 @@
   font-family: var(--font-mono);
 }
 
+.trace-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trace-timestamp {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
 .trace-status {
   font-size: 0.625rem;
   font-family: var(--font-mono);
@@ -336,4 +348,8 @@
 [data-theme="light"] .trace-more-btn:hover {
   border-color: rgba(8, 145, 178, 0.46);
   background: rgba(8, 145, 178, 0.13);
+}
+
+[data-theme="light"] .trace-timestamp {
+  color: rgba(0, 0, 0, 0.42);
 }
