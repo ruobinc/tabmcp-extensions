@@ -32,6 +32,7 @@ class TraceEvent(BaseModel):
     has_more: bool = False
     status: Literal["success", "error"]
     error_message: Optional[str] = None
+    timestamp: Optional[str] = None
 
 
 class DualLensFact(BaseModel):

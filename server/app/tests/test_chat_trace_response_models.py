@@ -1,4 +1,4 @@
-from app.models.responses import ChatResponse
+from app.models.responses import ChatResponse, TraceEvent
 
 
 def test_chat_response_accepts_trace_payload():
@@ -66,3 +66,24 @@ def test_chat_response_accepts_dual_lens_payload():
     assert model.dual_lens is not None
     assert model.dual_lens.executive.tldr[0] == "売上は増加"
     assert model.dual_lens.analyst.claims[0].evidence[0].trace_sequence == 2
+
+
+def test_trace_event_accepts_timestamp():
+    event = TraceEvent(
+        sequence=1,
+        tool_name="list-views",
+        query_text="filter=name:eq:Sales",
+        status="success",
+        timestamp="2026-02-18T14:32:05.123456",
+    )
+    assert event.timestamp == "2026-02-18T14:32:05.123456"
+
+
+def test_trace_event_timestamp_defaults_to_none():
+    event = TraceEvent(
+        sequence=1,
+        tool_name="list-views",
+        query_text="",
+        status="success",
+    )
+    assert event.timestamp is None
