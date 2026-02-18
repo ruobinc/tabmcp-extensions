@@ -18,6 +18,7 @@ import {
   classifyRequestError,
 } from "./messageActionState.js";
 import { getPreferredTheme, applyTheme, toggleTheme } from "./themeManager.js";
+import { initTracePanel } from "./tracePanel.js";
 
 const messagesEl = document.getElementById("messages");
 const composerEl = document.getElementById("composer");
@@ -37,8 +38,7 @@ const traceListEl = document.getElementById("trace-list");
 const responseModeBtn = document.getElementById("response-mode-btn");
 const responseModeDropdown = document.getElementById("response-mode-dropdown");
 
-const TRACE_INITIAL_ROWS = 5;
-const TRACE_ROWS_STEP = 10;
+let tracePanel = null;
 
 const state = {
   history: [],
@@ -260,196 +260,6 @@ function markUserMessageCancelled(wrapper) {
   }
 }
 
-function updateTraceBadge() {
-  if (!traceBadge) return;
-  const count = state.unseenTraceCount;
-  traceBadge.textContent = String(count);
-  traceBadge.classList.toggle("hidden", count <= 0);
-}
-
-function toTraceText(value) {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  return String(value);
-}
-
-function normalizeTraceEvent(event) {
-  const tablePreview = event?.table_preview || null;
-  const columns = Array.isArray(tablePreview?.columns) ? tablePreview.columns.map(toTraceText) : [];
-  const rows = Array.isArray(tablePreview?.rows)
-    ? tablePreview.rows
-      .filter((row) => Array.isArray(row))
-      .map((row) => row.map(toTraceText))
-    : [];
-
-  return {
-    sequence: Number(event?.sequence) || state.traceLog.length + 1,
-    toolName: toTraceText(event?.tool_name || "unknown-tool"),
-    queryText: toTraceText(event?.query_text || ""),
-    status: event?.status === "error" ? "error" : "success",
-    errorMessage: toTraceText(event?.error_message || ""),
-    totalRows: Number(event?.total_rows) || rows.length,
-    hasMore: Boolean(event?.has_more),
-    columns,
-    rows,
-    visibleRows: Math.min(TRACE_INITIAL_ROWS, rows.length),
-  };
-}
-
-function openTracePanel() {
-  if (!tracePanelEl || !traceBackdropEl) return;
-  state.tracePanelOpen = true;
-  tracePanelEl.classList.add("open");
-  traceBackdropEl.classList.add("open");
-  state.unseenTraceCount = 0;
-  updateTraceBadge();
-}
-
-function closeTracePanel() {
-  if (!tracePanelEl || !traceBackdropEl) return;
-  state.tracePanelOpen = false;
-  tracePanelEl.classList.remove("open");
-  traceBackdropEl.classList.remove("open");
-}
-
-function toggleTracePanel() {
-  if (state.tracePanelOpen) {
-    closeTracePanel();
-  } else {
-    openTracePanel();
-  }
-}
-
-function appendTraceEvents(events) {
-  if (!Array.isArray(events) || events.length === 0) return;
-  const normalized = events.map((event) => normalizeTraceEvent(event));
-  state.traceLog.push(...normalized);
-
-  if (!state.tracePanelOpen) {
-    state.unseenTraceCount += normalized.length;
-    updateTraceBadge();
-  }
-
-  renderTraceList();
-}
-
-function expandTraceRows(index) {
-  const event = state.traceLog[index];
-  if (!event) return;
-  event.visibleRows = Math.min(event.visibleRows + TRACE_ROWS_STEP, event.rows.length);
-  renderTraceList();
-}
-
-function createTraceTable(event) {
-  const tableWrap = document.createElement("div");
-  tableWrap.className = "trace-table-wrap";
-
-  const table = document.createElement("table");
-  table.className = "trace-table";
-
-  const thead = document.createElement("thead");
-  const headerRow = document.createElement("tr");
-  event.columns.forEach((column) => {
-    const th = document.createElement("th");
-    th.textContent = column;
-    headerRow.appendChild(th);
-  });
-  thead.appendChild(headerRow);
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  const visibleRows = event.rows.slice(0, event.visibleRows);
-  visibleRows.forEach((row) => {
-    const tr = document.createElement("tr");
-    event.columns.forEach((_, colIndex) => {
-      const td = document.createElement("td");
-      td.textContent = row[colIndex] || "";
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  tableWrap.appendChild(table);
-  return tableWrap;
-}
-
-function renderTraceList() {
-  if (!traceListEl) return;
-  traceListEl.innerHTML = "";
-
-  if (state.traceLog.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "trace-empty";
-    empty.textContent = "分析トレースはまだありません。";
-    traceListEl.appendChild(empty);
-    return;
-  }
-
-  state.traceLog.forEach((event, index) => {
-    const card = document.createElement("article");
-    card.className = "trace-card";
-
-    const header = document.createElement("div");
-    header.className = "trace-card-header";
-
-    const tool = document.createElement("div");
-    tool.className = "trace-tool";
-    tool.textContent = `${event.sequence}. ${event.toolName}`;
-
-    const status = document.createElement("span");
-    status.className = `trace-status ${event.status === "error" ? "trace-status-error" : "trace-status-success"}`;
-    status.textContent = event.status === "error" ? "error" : "success";
-
-    header.appendChild(tool);
-    header.appendChild(status);
-    card.appendChild(header);
-
-    const query = document.createElement("pre");
-    query.className = "trace-query";
-    query.textContent = event.queryText || "(queryなし)";
-    card.appendChild(query);
-
-    if (event.columns.length > 0 && event.rows.length > 0) {
-      card.appendChild(createTraceTable(event));
-
-      const meta = document.createElement("div");
-      meta.className = "trace-table-meta";
-      meta.textContent = `表示 ${Math.min(event.visibleRows, event.rows.length)} / ${event.totalRows} rows`;
-      card.appendChild(meta);
-
-      if (event.visibleRows < event.rows.length) {
-        const moreBtn = document.createElement("button");
-        moreBtn.type = "button";
-        moreBtn.className = "trace-more-btn";
-        moreBtn.dataset.traceIndex = String(index);
-        moreBtn.textContent = "さらに表示";
-        card.appendChild(moreBtn);
-      } else if (event.hasMore) {
-        const moreHint = document.createElement("p");
-        moreHint.className = "trace-more-hint";
-        moreHint.textContent = "追加行があります（次回応答で取得可能）";
-        card.appendChild(moreHint);
-      }
-    } else if (event.errorMessage) {
-      const error = document.createElement("p");
-      error.className = "trace-error";
-      error.textContent = event.errorMessage;
-      card.appendChild(error);
-    } else {
-      const emptyResult = document.createElement("p");
-      emptyResult.className = "trace-empty-result";
-      emptyResult.textContent = "表形式プレビューなし";
-      card.appendChild(emptyResult);
-    }
-
-    traceListEl.appendChild(card);
-  });
-
-  if (window.lucide) {
-    lucide.createIcons({ nodes: [traceListEl] });
-  }
-}
-
 function addThinking() {
   hideWelcome();
 
@@ -606,7 +416,7 @@ async function handleSend(text) {
     });
     state.lastCompletedTurn.botWrapper = botWrapper;
     completedTurn = state.lastCompletedTurn;
-    appendTraceEvents(normalizedReply.trace);
+    tracePanel.appendTraceEvents(normalizedReply.trace);
   } catch (error) {
     thinkingEl.remove();
     const errorType = classifyRequestError(error);
@@ -670,7 +480,7 @@ async function handleRetry(turnId) {
     });
     renderMarkdownInto(botBubble, formattedMessage);
     targetTurn.botText = formattedMessage;
-    appendTraceEvents(normalizedReply.trace);
+    tracePanel.appendTraceEvents(normalizedReply.trace);
   } catch (error) {
     const errorType = classifyRequestError(error);
     renderMarkdownInto(botBubble, previousText);
@@ -711,9 +521,9 @@ function handleReset() {
   state.unseenTraceCount = 0;
   state.turnSequence = 0;
   state.lastCompletedTurn = null;
-  updateTraceBadge();
-  closeTracePanel();
-  renderTraceList();
+  tracePanel.updateTraceBadge();
+  tracePanel.closeTracePanel();
+  tracePanel.renderTraceList();
   setSending(false);
 
   messagesEl.innerHTML = "";
@@ -822,20 +632,6 @@ function bindEvents() {
   const themeBtn = document.getElementById("theme-btn");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
-  if (traceBtn) traceBtn.addEventListener("click", toggleTracePanel);
-  if (traceCloseBtn) traceCloseBtn.addEventListener("click", closeTracePanel);
-  if (traceBackdropEl) traceBackdropEl.addEventListener("click", closeTracePanel);
-
-  if (traceListEl) {
-    traceListEl.addEventListener("click", (event) => {
-      if (!(event.target instanceof Element)) return;
-      const btn = event.target.closest(".trace-more-btn");
-      if (!btn) return;
-      const index = Number(btn.dataset.traceIndex);
-      if (Number.isNaN(index)) return;
-      expandTraceRows(index);
-    });
-  }
 }
 
 async function init() {
@@ -848,14 +644,22 @@ async function init() {
   initSettingsPanel();
   initFilterBar();
 
+  tracePanel = initTracePanel({
+    traceBtn,
+    tracePanelEl,
+    traceBackdropEl,
+    traceCloseBtn,
+    traceListEl,
+    traceBadge,
+    state,
+  });
+
   if (window.lucide) {
     lucide.createIcons();
   }
 
   // Aceternity Text Generate Effect on welcome
   initWelcomeAnimations();
-  renderTraceList();
-  updateTraceBadge();
 
   await initTableauDialog();
 }
