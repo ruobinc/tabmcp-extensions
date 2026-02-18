@@ -65,3 +65,18 @@ def test_reset_trace_events_clears_dual_lens_payload():
     assert service.get_trace_events() == []
     assert service.get_dual_lens_payload() is None
     assert service._trace._sequence == 0
+
+
+def test_trace_recorder_includes_timestamp():
+    from app.services.trace_recorder import TraceRecorder
+    recorder = TraceRecorder(preview_limit=5)
+    recorder.record(
+        tool_name="list-views",
+        tool_args={"filter": "name:eq:Sales"},
+        tool_result=[],
+        status="success",
+    )
+    events = recorder.get_events()
+    assert len(events) == 1
+    assert events[0]["timestamp"] is not None
+    assert "T" in events[0]["timestamp"]
