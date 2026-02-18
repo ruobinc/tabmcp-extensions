@@ -108,9 +108,22 @@ export function initTracePanel({ traceBtn, tracePanelEl, traceBackdropEl, traceC
     renderTraceList();
   }
 
+  function updateElapsedDisplay() {
+    const el = document.getElementById("trace-elapsed");
+    if (!el) return;
+    if (typeof state.lastElapsedMs === "number") {
+      const sec = (state.lastElapsedMs / 1000).toFixed(1);
+      el.textContent = `⏱ ${sec}s`;
+      el.classList.remove("hidden");
+    } else {
+      el.classList.add("hidden");
+    }
+  }
+
   function renderTraceList() {
     if (!traceListEl) return;
     traceListEl.innerHTML = "";
+    updateElapsedDisplay();
 
     if (state.traceLog.length === 0) {
       const empty = document.createElement("p");

@@ -139,6 +139,16 @@
   font-family: var(--font-mono);
 }
 
+.trace-elapsed {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: rgba(167, 139, 250, 0.7);
+  padding: 2px 6px;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 6px;
+  background: rgba(167, 139, 250, 0.08);
+}
+
 .trace-header-right {
   display: flex;
   align-items: center;
@@ -352,4 +362,10 @@
 
 [data-theme="light"] .trace-timestamp {
   color: rgba(0, 0, 0, 0.42);
+}
+
+[data-theme="light"] .trace-elapsed {
+  color: rgba(124, 58, 237, 0.78);
+  border-color: rgba(124, 58, 237, 0.22);
+  background: rgba(124, 58, 237, 0.06);
 }

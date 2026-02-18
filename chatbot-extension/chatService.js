@@ -59,6 +59,7 @@ async function requestChat({ context = {}, responseMode = "standard", signal }) 
     responseMode: responseMode,
   });
 
+  const startTime = performance.now();
   const response = await fetch(`${BASE_URL}/chat`, {
     method: "POST",
     headers: {
@@ -67,6 +68,7 @@ async function requestChat({ context = {}, responseMode = "standard", signal }) 
     body: JSON.stringify(payload),
     signal,
   });
+  const elapsedMs = performance.now() - startTime;
 
   console.log("FastAPI Response Status:", response.status);
 
@@ -82,7 +84,9 @@ async function requestChat({ context = {}, responseMode = "standard", signal }) 
     traceCount: Array.isArray(data.trace) ? data.trace.length : 0,
   });
 
-  return parseChatResponse(data);
+  const parsed = parseChatResponse(data);
+  parsed.elapsedMs = Math.round(elapsedMs);
+  return parsed;
 }
 
 function appendAssistantMessage(content) {
