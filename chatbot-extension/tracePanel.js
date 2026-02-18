@@ -131,12 +131,28 @@ export function initTracePanel({ traceBtn, tracePanelEl, traceBackdropEl, traceC
       tool.className = "trace-tool";
       tool.textContent = `${event.sequence}. ${event.toolName}`;
 
+      const headerRight = document.createElement("div");
+      headerRight.className = "trace-header-right";
+
+      if (event.timestamp) {
+        const time = document.createElement("span");
+        time.className = "trace-timestamp";
+        try {
+          const d = new Date(event.timestamp);
+          time.textContent = d.toLocaleTimeString("ja-JP", { hour12: false });
+        } catch {
+          time.textContent = "";
+        }
+        headerRight.appendChild(time);
+      }
+
       const status = document.createElement("span");
       status.className = `trace-status ${event.status === "error" ? "trace-status-error" : "trace-status-success"}`;
       status.textContent = event.status === "error" ? "error" : "success";
+      headerRight.appendChild(status);
 
       header.appendChild(tool);
-      header.appendChild(status);
+      header.appendChild(headerRight);
       card.appendChild(header);
 
       const query = document.createElement("pre");
