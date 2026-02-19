@@ -1,5 +1,5 @@
 """Trace event recorder — records MCP tool execution for analysis transparency."""
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 
 from ..core.trace_formatter import build_trace_event
@@ -34,7 +34,7 @@ class TraceRecorder:
             status=status,
             preview_limit=self._preview_limit,
             error_message=error_message,
-            timestamp=datetime.now().isoformat(),
+            timestamp=datetime.now(timezone(timedelta(hours=9))).isoformat(),
         )
         self._events.append(event)
 
