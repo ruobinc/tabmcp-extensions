@@ -152,7 +152,7 @@ export function initTracePanel({ traceBtn, tracePanelEl, traceBackdropEl, traceC
         time.className = "trace-timestamp";
         try {
           const d = new Date(event.timestamp);
-          time.textContent = d.toLocaleTimeString("ja-JP", { hour12: false });
+          time.textContent = d.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", hour12: false });
         } catch {
           time.textContent = "";
         }
