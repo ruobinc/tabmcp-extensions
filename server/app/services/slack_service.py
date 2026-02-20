@@ -32,3 +32,27 @@ class SlackService:
         logger.info(f"Sending Slack message to {channel_id}")
         resp = self._client.chat_postMessage(channel=channel_id, text=text)
         return {"ok": resp.get("ok", False)}
+
+    def create_canvas(self, title: str, markdown_content: str, channel_id: str) -> dict:
+        """Canvasを作成し、チャンネルメンバーに閲覧権を付与してpermalinkを返す"""
+        logger.info(f"Creating Slack Canvas: {title}")
+        resp = self._client.canvases_create(
+            title=title,
+            document_content={"type": "markdown", "markdown": markdown_content},
+        )
+        canvas_id = resp["canvas_id"]
+
+        self._client.canvases_access_set(
+            canvas_id=canvas_id,
+            access_level="read",
+            channel_ids=[channel_id],
+        )
+
+        permalink = None
+        try:
+            file_info = self._client.files_info(file=canvas_id)
+            permalink = file_info["file"]["permalink"]
+        except Exception as e:
+            logger.warning(f"Failed to get Canvas permalink: {e}")
+
+        return {"canvas_id": canvas_id, "permalink": permalink}
