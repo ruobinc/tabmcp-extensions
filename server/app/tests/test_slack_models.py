@@ -1,6 +1,6 @@
 """Slackモデルのバリデーションテスト"""
 
-from app.models.slack import SlackSendRequest, SlackChannel, SlackChannelsResponse, SlackSendResponse
+from app.models.slack import SlackSendRequest, SlackChannel, SlackChannelsResponse, SlackSendResponse, SlackCanvasRequest, SlackCanvasResponse
 
 
 class TestSlackSendRequest:
@@ -44,3 +44,32 @@ class TestSlackSendResponse:
     def test_error(self):
         resp = SlackSendResponse(ok=False, error="channel_not_found")
         assert resp.error == "channel_not_found"
+
+
+class TestSlackCanvasRequest:
+    def test_valid_request(self):
+        req = SlackCanvasRequest(
+            title="AI分析レポート",
+            markdown_content="# テスト",
+            channel_id="C123",
+        )
+        assert req.title == "AI分析レポート"
+        assert req.markdown_content == "# テスト"
+        assert req.channel_id == "C123"
+
+
+class TestSlackCanvasResponse:
+    def test_success_response(self):
+        resp = SlackCanvasResponse(
+            success=True, canvas_id="F123", permalink="https://slack.com/files/F123"
+        )
+        assert resp.success is True
+        assert resp.canvas_id == "F123"
+        assert resp.permalink == "https://slack.com/files/F123"
+        assert resp.error is None
+
+    def test_error_response(self):
+        resp = SlackCanvasResponse(success=False, error="Canvas creation failed")
+        assert resp.success is False
+        assert resp.canvas_id is None
+        assert resp.permalink is None
