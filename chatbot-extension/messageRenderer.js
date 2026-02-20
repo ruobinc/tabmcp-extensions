@@ -36,7 +36,7 @@ export function initMessageRenderer({ messagesEl, state, onRetry, onBeforeMessag
     if (prevActions) prevActions.remove();
   }
 
-  function createBotMessageActions(wrapper, safeText, { turnId, messageKind = "reply" } = {}) {
+  function createBotMessageActions(wrapper, safeText, { turnId, messageKind = "reply", rawMarkdown = "" } = {}) {
     if (!wrapper || !shouldRenderBotActions({ role: "bot", messageKind })) return;
 
     removePreviousMessageActions();
@@ -68,7 +68,7 @@ export function initMessageRenderer({ messagesEl, state, onRetry, onBeforeMessag
     slackBtn.className = "msg-action-btn";
     slackBtn.dataset.tooltip = "Slack投稿";
     slackBtn.innerHTML = '<i data-lucide="slack" class="w-3 h-3"></i>';
-    slackBtn.addEventListener("click", () => openSlackModal(safeText));
+    slackBtn.addEventListener("click", () => openSlackModal(safeText, rawMarkdown));
 
     const retryVisible = canShowRetryAction({
       role: "bot",
@@ -145,7 +145,7 @@ export function initMessageRenderer({ messagesEl, state, onRetry, onBeforeMessag
     }
 
     if (role === "bot" && shouldRenderBotActions({ role, messageKind })) {
-      createBotMessageActions(wrapper, safeText, { turnId, messageKind });
+      createBotMessageActions(wrapper, safeText, { turnId, messageKind, rawMarkdown: safeText });
     }
 
     if (recordHistory) {
