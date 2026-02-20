@@ -389,6 +389,34 @@ select.settings-input option {
   cursor: not-allowed;
 }
 
+/* Canvas Modal Extensions */
+.slack-modal-preview {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  background: var(--color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+}
+
+.canvas-link {
+  color: var(--color-cyan);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.canvas-link:hover {
+  opacity: 0.8;
+}
+
+#canvas-phase2 {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -526,4 +554,17 @@ select.settings-input option {
   background: color-mix(in srgb, #ef4444 10%, white);
   color: #dc2626;
   border-color: color-mix(in srgb, #ef4444 30%, transparent);
+}
+
+[data-theme="light"] .slack-modal-preview {
+  background: #f8f9fa;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .canvas-link {
+  color: var(--color-cyan);
+}
+
+[data-theme="light"] #canvas-phase2 {
+  border-top-color: rgba(0, 0, 0, 0.08);
 }
