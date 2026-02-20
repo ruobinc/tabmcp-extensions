@@ -20,3 +20,16 @@ class SlackChannelsResponse(BaseModel):
 class SlackSendResponse(BaseModel):
     ok: bool
     error: Optional[str] = None
+
+
+class SlackCanvasRequest(BaseModel):
+    title: str
+    markdown_content: str
+    channel_id: str
+
+
+class SlackCanvasResponse(BaseModel):
+    success: bool
+    canvas_id: str | None = None
+    permalink: str | None = None
+    error: str | None = None
