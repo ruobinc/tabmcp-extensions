@@ -47,6 +47,10 @@ class MCPSettings(BaseModel):
     max_iterations: int = 20
 
 
+class TavilySettings(BaseModel):
+    api_key: str | None = None
+
+
 class CORSSettings(BaseModel):
     allowed_origins: list[str] = []
     allow_credentials: bool = False
@@ -62,6 +66,7 @@ class Settings(BaseModel):
     mcp: MCPSettings
     logging: LoggingSettings
     cors: CORSSettings
+    tavily: TavilySettings
 
     def __init__(self, **kwargs):
         super().__init__(
@@ -90,6 +95,9 @@ class Settings(BaseModel):
                     os.getenv("CORS_ALLOWED_ORIGINS"),
                     CORSSettings().allowed_origins
                 )
+            ),
+            tavily=TavilySettings(
+                api_key=os.getenv("TAVILY_API_KEY"),
             ),
             **kwargs
         )
