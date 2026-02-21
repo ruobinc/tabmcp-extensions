@@ -16,6 +16,7 @@ from ..core.exceptions import MCPConnectionError, BedrockError
 from ..core.response_utils import extract_text_from_response, format_tool_execution_log, create_error_message
 from .trace_recorder import TraceRecorder
 from .dual_lens_generator import DualLensGenerator
+from .web_search_service import WebSearchService, WEB_SEARCH_TOOL_DEFINITION
 from ..core.logging import get_mcp_logger
 
 
@@ -30,6 +31,7 @@ class MCPService:
         self._trace = TraceRecorder()
         self._dual_lens = DualLensGenerator()
         self.logger = get_mcp_logger()
+        self._web_search = WebSearchService(api_key=settings.tavily.api_key)
 
     def set_bedrock_service(self, bedrock_service: BedrockService):
         """BedrockServiceを動的に設定"""
@@ -127,6 +129,13 @@ class MCPService:
             for tool in response.tools
         ]
 
+    def _merge_tools(self, mcp_tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """MCPツールとカスタムツール（web_search等）をマージ"""
+        tools = list(mcp_tools)
+        if self._web_search.is_available:
+            tools.append(WEB_SEARCH_TOOL_DEFINITION)
+        return tools
+
     async def call_tool(self, tool_name: str, tool_args: Dict[str, Any]):
         """Execute a tool call via MCP"""
         if not self.session:
@@ -196,11 +205,14 @@ class MCPService:
         final_text = []
 
         try:
-            # MCPが接続されている場合のみツールを使用
+            # MCPが接続されている場合のみMCPツールを取得
             if self.session:
-                available_tools = await self.get_available_tools()
+                mcp_tools = await self.get_available_tools()
             else:
-                available_tools = []
+                mcp_tools = []
+
+            # カスタムツール（web_search等）をマージ
+            available_tools = self._merge_tools(mcp_tools)
 
             self.logger.debug(f"Available tools: {[tool['name'] for tool in available_tools]}", extra={"tool_count": len(available_tools)})
 
@@ -246,7 +258,7 @@ class MCPService:
                 # ツール使用ブロックを確認
                 tool_use_blocks = [c for c in response.content if c.type == "tool_use"]
 
-                if tool_use_blocks and self.session:
+                if tool_use_blocks:
                     # アシスタントメッセージを追加
                     messages.append(
                         {"role": "assistant", "content": assistant_message_content}
@@ -256,8 +268,16 @@ class MCPService:
                     tool_results = []
                     for content in tool_use_blocks:
                         try:
-                            result = await self.call_tool(content.name, content.input)
-                            result_content = result.content if hasattr(result, 'content') else result
+                            if content.name == "web_search":
+                                # カスタムツール: Tavily API直接呼び出し
+                                result_content = self._web_search.search(content.input.get("query", ""))
+                            elif self.session:
+                                # MCPツール: MCPサーバー経由
+                                result = await self.call_tool(content.name, content.input)
+                                result_content = result.content if hasattr(result, 'content') else result
+                            else:
+                                result_content = f"ツール {content.name} はMCPサーバー未接続のため実行できません。"
+
                             self.record_trace_event(
                                 tool_name=content.name,
                                 tool_args=content.input,
