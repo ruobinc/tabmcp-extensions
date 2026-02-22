@@ -18,33 +18,103 @@
 }
 
 /* ==========================================================================
-   Typing Indicator — Enhanced
+   Thinking Indicator — Pulse Ring + Sparkle
    ========================================================================== */
 
-.typing-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-cyan), var(--color-violet));
-  animation: typing-bounce 1.4s ease-in-out infinite;
+.thinking-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
 }
 
-.typing-dot:nth-child(2) {
-  animation-delay: 0.15s;
+/* --- Pulse Rings --- */
+.thinking-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--ring-bg, rgba(15, 23, 42, 0.6)), var(--ring-bg, rgba(15, 23, 42, 0.6))) padding-box,
+    linear-gradient(135deg, var(--color-cyan), var(--color-violet)) border-box;
+  opacity: 0;
+  animation: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.typing-dot:nth-child(3) {
-  animation-delay: 0.3s;
+.thinking-ring:nth-child(2) {
+  animation-delay: 1.2s;
 }
 
-@keyframes typing-bounce {
-  0%, 60%, 100% {
-    transform: translateY(0);
-    opacity: 0.3;
+@keyframes pulse-ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
   }
-  30% {
-    transform: translateY(-6px);
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* --- Sparkle Particles --- */
+.thinking-sparkle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-cyan);
+  opacity: 0;
+  animation: sparkle-float 2s ease-in-out infinite;
+}
+
+.thinking-sparkle:nth-child(3) {
+  top: -6px; left: 50%;
+  animation-delay: 0s;
+  background: var(--color-cyan);
+}
+
+.thinking-sparkle:nth-child(4) {
+  top: 50%; right: -8px;
+  animation-delay: 0.5s;
+  background: var(--color-violet);
+}
+
+.thinking-sparkle:nth-child(5) {
+  bottom: -6px; left: 30%;
+  animation-delay: 1.0s;
+  background: var(--color-cyan);
+}
+
+.thinking-sparkle:nth-child(6) {
+  top: 20%; left: -8px;
+  animation-delay: 1.5s;
+  background: var(--color-violet);
+}
+
+@keyframes sparkle-float {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.5) translateY(0);
+  }
+  50% {
     opacity: 1;
+    transform: scale(1) translateY(-3px);
+  }
+}
+
+/* --- Avatar glow during thinking --- */
+.thinking-container .bot-avatar {
+  animation: avatar-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes avatar-glow {
+  from {
+    box-shadow: 0 0 4px rgba(34, 211, 238, 0.2);
+  }
+  to {
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.4), 0 0 24px rgba(167, 139, 250, 0.2);
   }
 }
 
@@ -499,6 +569,29 @@
 [data-theme="light"] .user-avatar {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.08));
   border-color: rgba(0, 0, 0, 0.04);
+}
+
+/* --- Thinking Indicator (light) --- */
+
+[data-theme="light"] .thinking-ring {
+  --ring-bg: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .thinking-sparkle {
+  filter: brightness(0.7) saturate(0.6);
+}
+
+[data-theme="light"] .thinking-container .bot-avatar {
+  animation-name: avatar-glow-light;
+}
+
+@keyframes avatar-glow-light {
+  from {
+    box-shadow: 0 0 4px rgba(8, 145, 178, 0.1);
+  }
+  to {
+    box-shadow: 0 0 8px rgba(8, 145, 178, 0.2), 0 0 16px rgba(124, 58, 237, 0.1);
+  }
 }
 
 /* --- Prose / Markdown --- */
