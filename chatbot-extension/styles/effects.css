@@ -367,11 +367,6 @@
     animation: none;
   }
 
-  .typing-dot {
-    animation: none;
-    opacity: 0.5;
-  }
-
   .text-gen-word {
     animation: none;
     opacity: 1;
