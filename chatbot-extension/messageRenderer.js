@@ -162,20 +162,30 @@ export function initMessageRenderer({ messagesEl, state, onRetry, onBeforeMessag
     const row = document.createElement("div");
     row.className = "flex items-start gap-3";
 
+    // Thinking container with pulse rings + sparkles
+    const container = document.createElement("div");
+    container.className = "thinking-container";
+
     const avatar = document.createElement("div");
-    avatar.className = "bot-avatar mt-0.5";
+    avatar.className = "bot-avatar mt-0";
     avatar.innerHTML = '<i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>';
 
-    const dots = document.createElement("div");
-    dots.className = "flex items-center gap-1.5 py-3 px-1";
-    for (let i = 0; i < 3; i++) {
-      const dot = document.createElement("span");
-      dot.className = "typing-dot";
-      dots.appendChild(dot);
+    // 2 pulse rings
+    for (let i = 0; i < 2; i++) {
+      const ring = document.createElement("span");
+      ring.className = "thinking-ring";
+      container.appendChild(ring);
     }
 
-    row.appendChild(avatar);
-    row.appendChild(dots);
+    // 4 sparkle particles
+    for (let i = 0; i < 4; i++) {
+      const sparkle = document.createElement("span");
+      sparkle.className = "thinking-sparkle";
+      container.appendChild(sparkle);
+    }
+
+    container.appendChild(avatar);
+    row.appendChild(container);
     wrapper.appendChild(row);
     messagesEl.appendChild(wrapper);
     messagesEl.scrollTop = messagesEl.scrollHeight;
