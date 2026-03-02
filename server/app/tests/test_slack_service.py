@@ -2,7 +2,7 @@
 
 import pytest
 from unittest.mock import patch, MagicMock
-from app.services.slack_service import SlackService
+from app.services.slack_service import SlackService, _sanitize_markdown_for_canvas
 
 FAKE_TOKEN = "xoxb-test-token"
 
@@ -85,6 +85,50 @@ class TestSendMessage:
             service = SlackService()
             with pytest.raises(SlackApiError):
                 service.send_message("C_INVALID", "test")
+
+
+class TestSanitizeMarkdownForCanvas:
+    def test_bullet_inside_ordered_list(self):
+        """番号付きリスト内の箇条書きが番号付きサブリストに変換される"""
+        md = "1. 売上分析\n   - 前年比10%増\n   - 東京エリアが最多\n2. 推奨アクション"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "1. 売上分析\n   1. 前年比10%増\n   1. 東京エリアが最多\n2. 推奨アクション"
+
+    def test_ordered_inside_bullet_list(self):
+        """箇条書きリスト内の番号付きが箇条書きサブリストに変換される"""
+        md = "- 概要\n   1. 詳細A\n   2. 詳細B\n- 次項"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "- 概要\n   - 詳細A\n   - 詳細B\n- 次項"
+
+    def test_same_type_nesting_unchanged(self):
+        """同じ種類のネストはそのまま"""
+        md = "1. 親\n   1. 子\n- 親\n   - 子"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == md
+
+    def test_no_list_unchanged(self):
+        """リストのないMarkdownはそのまま"""
+        md = "# 見出し\n\nテキスト段落\n\n```python\nprint('hello')\n```"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == md
+
+    def test_empty_line_resets_context(self):
+        """空行でリストコンテキストがリセットされる"""
+        md = "1. 番号\n\n- 箇条書き\n   1. これは箇条書き内なので変換"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "1. 番号\n\n- 箇条書き\n   - これは箇条書き内なので変換"
+
+    def test_asterisk_and_plus_markers(self):
+        """* と + マーカーも変換対象"""
+        md = "1. 親\n   * 子A\n   + 子B"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "1. 親\n   1. 子A\n   1. 子B"
+
+    def test_parenthesis_numbered_list(self):
+        """1) 形式の番号付きリストも認識する"""
+        md = "1) 親\n   - 子"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "1) 親\n   1. 子"
 
 
 class TestCreateCanvas:
