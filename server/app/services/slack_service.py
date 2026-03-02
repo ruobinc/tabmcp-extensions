@@ -1,11 +1,65 @@
 """Slack API クライアント — チャンネル一覧取得・メッセージ投稿"""
 
 import os
+import re
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
 from ..core.logging import get_api_logger
 
 logger = get_api_logger()
+
+
+def _sanitize_markdown_for_canvas(md: str) -> str:
+    """Slack Canvas APIが受け付けないMarkdownパターンを変換する。
+
+    - 番号付きリスト内のネスト箇条書き（bullet within numbered list）を
+      同じ種類のサブ番号付きリストに統一する
+    - 箇条書きリスト内のネスト番号付きリストも同様に統一する
+    """
+    lines = md.split("\n")
+    result: list[str] = []
+
+    # 直近の最外リスト種別を追跡
+    outer_list_type: str | None = None  # "ordered" or "bullet"
+
+    for line in lines:
+        # 番号付きリスト行（先頭 or インデントなし）
+        if re.match(r"^\d+[\.\)]\s", line):
+            outer_list_type = "ordered"
+            result.append(line)
+            continue
+
+        # 箇条書きリスト行（先頭 or インデントなし）
+        if re.match(r"^[-*+]\s", line):
+            outer_list_type = "bullet"
+            result.append(line)
+            continue
+
+        # インデントされたリスト行（ネストされた子項目）
+        nested_bullet = re.match(r"^(\s+)([-*+])\s(.*)$", line)
+        nested_ordered = re.match(r"^(\s+)(\d+[\.\)])\s(.*)$", line)
+
+        if nested_bullet and outer_list_type == "ordered":
+            # 番号付きリスト内の箇条書き → 番号付きサブリストに変換
+            indent = nested_bullet.group(1)
+            content = nested_bullet.group(3)
+            result.append(f"{indent}1. {content}")
+            continue
+
+        if nested_ordered and outer_list_type == "bullet":
+            # 箇条書きリスト内の番号付き → 箇条書きサブリストに変換
+            indent = nested_ordered.group(1)
+            content = nested_ordered.group(3)
+            result.append(f"{indent}- {content}")
+            continue
+
+        # リスト以外の行（空行含む）でリストコンテキストをリセット
+        if not line.strip():
+            outer_list_type = None
+
+        result.append(line)
+
+    return "\n".join(result)
 
 
 class SlackService:
@@ -36,9 +90,10 @@ class SlackService:
     def create_canvas(self, title: str, markdown_content: str, channel_id: str) -> dict:
         """Canvasを作成し、チャンネルメンバーに閲覧権を付与してpermalinkを返す"""
         logger.info(f"Creating Slack Canvas: {title}")
+        sanitized = _sanitize_markdown_for_canvas(markdown_content)
         resp = self._client.canvases_create(
             title=title,
-            document_content={"type": "markdown", "markdown": markdown_content},
+            document_content={"type": "markdown", "markdown": sanitized},
         )
         canvas_id = resp["canvas_id"]
 
