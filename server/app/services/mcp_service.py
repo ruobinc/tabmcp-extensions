@@ -1,5 +1,6 @@
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 from contextlib import AsyncExitStack
+import json
 import time
 
 from mcp import ClientSession, StdioServerParameters
@@ -278,11 +279,13 @@ class MCPService:
                             else:
                                 result_content = f"ツール {content.name} はMCPサーバー未接続のため実行できません。"
 
+                            tool_error = _detect_tool_error(result_content)
                             self.record_trace_event(
                                 tool_name=content.name,
                                 tool_args=content.input,
                                 tool_result=result_content,
-                                status="success",
+                                status="error" if tool_error else "success",
+                                error_message=tool_error,
                             )
                             tool_results.append({
                                 "type": "tool_result",
@@ -382,3 +385,35 @@ class MCPService:
     def is_connected(self) -> bool:
         """MCP接続状態を返す"""
         return self._is_connected
+
+
+def _detect_tool_error(result_content: Any) -> Optional[str]:
+    """MCPツール結果からエラーメッセージを検出する。
+
+    MCPツールはPython例外を投げずにJSON内でエラーを返す場合がある
+    （例: ``{"errorType": "validation", "message": "..."}``）。
+    エラーを検出したらメッセージ文字列を返し、正常なら None を返す。
+    """
+    text = _extract_first_text(result_content)
+    if text is None:
+        return None
+    try:
+        parsed = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(parsed, dict) and "errorType" in parsed:
+        return parsed.get("message") or parsed.get("errorType")
+    return None
+
+
+def _extract_first_text(result_content: Any) -> Optional[str]:
+    """result_content（TextContentリスト等）から最初のテキストを取得する。"""
+    if isinstance(result_content, list):
+        for item in result_content:
+            if hasattr(item, "text") and isinstance(getattr(item, "text"), str):
+                return getattr(item, "text")
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                return item["text"]
+    if isinstance(result_content, str):
+        return result_content
+    return None
