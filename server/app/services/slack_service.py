@@ -15,7 +15,11 @@ def _sanitize_markdown_for_canvas(md: str) -> str:
     - 番号付きリスト内のネスト箇条書き（bullet within numbered list）を
       同じ種類のサブ番号付きリストに統一する
     - 箇条書きリスト内のネスト番号付きリストも同様に統一する
+    - h4以上の見出し（####〜）をh3に降格（Slack Canvas APIはh1〜h3のみ対応）
     """
+    # h4以上の見出しをh3に降格
+    md = re.sub(r"^#{4,}\s", "### ", md, flags=re.MULTILINE)
+
     lines = md.split("\n")
     result: list[str] = []
 

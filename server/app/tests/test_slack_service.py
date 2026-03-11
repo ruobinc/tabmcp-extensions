@@ -130,6 +130,18 @@ class TestSanitizeMarkdownForCanvas:
         result = _sanitize_markdown_for_canvas(md)
         assert result == "1) 親\n   1. 子"
 
+    def test_h4_downgraded_to_h3(self):
+        """h4以上の見出しがh3に降格される"""
+        md = "## 概要\n\n#### 詳細セクション\n\n##### さらに深い\n\nテキスト"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == "## 概要\n\n### 詳細セクション\n\n### さらに深い\n\nテキスト"
+
+    def test_h1_h2_h3_unchanged(self):
+        """h1〜h3はそのまま"""
+        md = "# H1\n## H2\n### H3"
+        result = _sanitize_markdown_for_canvas(md)
+        assert result == md
+
 
 class TestCreateCanvas:
     def test_create_canvas_success(self):
