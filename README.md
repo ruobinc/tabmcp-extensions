@@ -31,7 +31,3 @@ Then in Tableau Desktop: **Dashboard > Extensions > Add Extension...** → selec
 ## Configuration
 
 Copy `server/.env.example` to `server/.env` and set your credentials. See the template for details.
-
-## License
-
-MIT
