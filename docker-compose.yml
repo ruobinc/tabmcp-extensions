@@ -8,6 +8,7 @@ services:
       - "8080:8080"
     volumes:
       - .:/workspace:cached
+      - server-venv:/workspace/server/.venv
       - uv-cache:/root/.cache/uv
     env_file:
       - server/.env
@@ -16,4 +17,5 @@ services:
     command: /workspace/scripts/start.sh
 
 volumes:
+  server-venv:
   uv-cache:
