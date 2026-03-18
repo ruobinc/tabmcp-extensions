@@ -1,0 +1,9 @@
+.git
+.claude
+work
+bk
+template
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+server/.env

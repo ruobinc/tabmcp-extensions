@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Tableau AI Assistant — Aceternity UI Inspired Theme
+   Cyberpunk-Noir aesthetic with animated beams, sparkles, moving borders
+   ========================================================================== */
+
+:root {
+  --font-display: "Outfit", "Noto Sans JP", sans-serif;
+  --font-body: "Source Sans 3", "Noto Sans JP", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-bg: #06060e;
+  --color-surface: #0c0c18;
+  --color-surface-2: #12122a;
+  --color-cyan: #22d3ee;
+  --color-violet: #a78bfa;
+  --color-text: #e8e8f0;
+}
+
+/* ==========================================================================
+   Custom Scrollbar
+   ========================================================================== */
+
+#messages::-webkit-scrollbar {
+  width: 3px;
+}
+
+#messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#messages::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.1);
+  border-radius: 4px;
+}
+
+#messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.25);
+}
+
+/* ==========================================================================
+   Light Theme — Base
+   ========================================================================== */
+
+[data-theme="light"] {
+  --color-bg: #f8f9fc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f1f5;
+  --color-cyan: #0891b2;
+  --color-violet: #7c3aed;
+  --color-text: #1e1e2e;
+}
+
+/* --- Scrollbar --- */
+
+[data-theme="light"] #messages::-webkit-scrollbar-thumb {
+  background: rgba(8, 145, 178, 0.12);
+}
+
+[data-theme="light"] #messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(8, 145, 178, 0.25);
+}

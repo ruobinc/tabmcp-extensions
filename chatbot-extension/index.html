@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tableau AI Assistant</title>
+
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Source+Sans+3:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tableau Extensions API -->
+    <script src="https://extensions.tableauusercontent.com/resources/tableau.extensions.1.latest.min.js"></script>
+
+    <style type="text/tailwindcss">
+      @theme {
+        --font-display: "Outfit", "Noto Sans JP", sans-serif;
+        --font-body: "Source Sans 3", "Noto Sans JP", sans-serif;
+      }
+    </style>
+
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body class="m-0 p-0 overflow-hidden flex items-center justify-center w-screen h-screen" style="background-color: #161B22;">
+
+    <button
+      id="chat-btn"
+      type="button"
+      title="AI Assistantを開く"
+      class="launch-btn group relative cursor-pointer"
+    >
+      <div class="absolute -inset-2 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-violet-500/30 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" aria-hidden="true"></div>
+      <div class="relative w-10 h-10 rounded-xl flex items-center justify-center">
+        <i data-lucide="bot-message-square" class="w-5 h-5 text-[#8B949E] group-hover:text-[#58A6FF] transition-colors duration-300"></i>
+      </div>
+    </button>
+
+    <div id="status" class="hidden"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,737 @@
+/* ==========================================================================
+   Message Animations
+   ========================================================================== */
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-message-in {
+  animation: message-in 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   Thinking Indicator — Pulse Ring + Sparkle
+   ========================================================================== */
+
+.thinking-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 20px;
+  overflow: visible;
+}
+
+/* --- Pulse Rings --- */
+.thinking-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-cyan);
+  background: none;
+  opacity: 0;
+  animation: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.thinking-ring:nth-child(2) {
+  animation-delay: 1.2s;
+  border-color: var(--color-violet);
+}
+
+@keyframes pulse-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* --- Sparkle Particles --- */
+.thinking-sparkle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--color-cyan);
+  opacity: 0;
+  animation: sparkle-float 2s ease-in-out infinite;
+}
+
+.thinking-sparkle:nth-child(3) {
+  top: -6px; left: 50%;
+  animation-delay: 0s;
+  background: var(--color-cyan);
+}
+
+.thinking-sparkle:nth-child(4) {
+  top: 50%; right: -8px;
+  animation-delay: 0.5s;
+  background: var(--color-violet);
+}
+
+.thinking-sparkle:nth-child(5) {
+  bottom: -6px; left: 30%;
+  animation-delay: 1.0s;
+  background: var(--color-cyan);
+}
+
+.thinking-sparkle:nth-child(6) {
+  top: 20%; left: -8px;
+  animation-delay: 1.5s;
+  background: var(--color-violet);
+}
+
+@keyframes sparkle-float {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.5) translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) translateY(-3px);
+  }
+}
+
+/* --- Avatar glow during thinking --- */
+.thinking-container .bot-avatar {
+  animation: avatar-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes avatar-glow {
+  from {
+    box-shadow: 0 0 4px rgba(34, 211, 238, 0.2);
+  }
+  to {
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.4), 0 0 24px rgba(167, 139, 250, 0.2);
+  }
+}
+
+/* ==========================================================================
+   Message Bubbles
+   ========================================================================== */
+
+/* Bot avatar */
+.bot-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(167, 139, 250, 0.15));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* User avatar */
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.15));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* User message bubble */
+.user-bubble {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.25));
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  border-radius: 18px 18px 4px 18px;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-body);
+  backdrop-filter: blur(8px);
+}
+
+.user-bubble-cancelled {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+/* Bot message area */
+.bot-message {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: var(--font-body);
+}
+
+.dual-lens-message {
+  width: 100%;
+}
+
+.dual-lens-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(12, 12, 24, 0.72);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.dual-lens-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dual-lens-tab {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 0.68rem;
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.dual-lens-tab:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.dual-lens-tab.active {
+  color: rgba(103, 232, 249, 0.95);
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.dual-lens-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.dual-lens-section-title {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.dual-lens-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.dual-lens-list li {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dual-lens-facts,
+.dual-lens-claims {
+  display: grid;
+  gap: 8px;
+}
+
+.dual-lens-fact,
+.dual-lens-claim {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.dual-lens-fact-top,
+.dual-lens-claim-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dual-lens-fact-text,
+.dual-lens-claim-text {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.dual-lens-badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.6rem;
+  line-height: 1.6;
+}
+
+.dual-lens-badge-confirmed {
+  color: rgba(110, 231, 183, 0.95);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.dual-lens-badge-hypothesis {
+  color: rgba(253, 224, 71, 0.95);
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.dual-lens-action-title {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dual-lens-action-reason {
+  margin: 3px 0 0;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.dual-lens-empty,
+.dual-lens-no-evidence {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.78rem;
+}
+
+.dual-lens-evidence-list {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.dual-lens-evidence-item {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dual-lens-evidence-seq {
+  margin: 0 0 4px;
+  font-size: 0.7rem;
+  color: rgba(34, 211, 238, 0.86);
+}
+
+.dual-lens-query-snippet {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  background: rgba(34, 211, 238, 0.08);
+  color: rgba(103, 232, 249, 0.95);
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  padding: 6px 8px;
+}
+
+/* ==========================================================================
+   Markdown (prose-dark) — Refined for Aceternity Theme
+   ========================================================================== */
+
+.prose-dark p {
+  margin: 0 0 0.75em;
+  line-height: 1.7;
+}
+
+.prose-dark p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-dark h1,
+.prose-dark h2,
+.prose-dark h3,
+.prose-dark h4,
+.prose-dark h5,
+.prose-dark h6 {
+  margin: 1em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+  font-family: var(--font-display);
+}
+
+.prose-dark h1:first-child,
+.prose-dark h2:first-child,
+.prose-dark h3:first-child {
+  margin-top: 0;
+}
+
+.prose-dark h1 { font-size: 1.4em; }
+.prose-dark h2 { font-size: 1.25em; }
+.prose-dark h3 { font-size: 1.1em; }
+.prose-dark h4 { font-size: 1em; }
+
+.prose-dark strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.prose-dark em {
+  font-style: italic;
+}
+
+.prose-dark code {
+  font-family: var(--font-mono);
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.1);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.83em;
+  color: var(--color-cyan);
+}
+
+.prose-dark pre {
+  background: var(--color-bg);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 14px 18px;
+  border-radius: 12px;
+  overflow-x: auto;
+  margin: 0.75em 0;
+  line-height: 1.6;
+  position: relative;
+}
+
+.prose-dark pre::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.2), transparent);
+}
+
+.prose-dark pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #d4d4d8;
+  font-size: 0.83em;
+}
+
+.prose-dark ul,
+.prose-dark ol {
+  margin: 0.75em 0;
+  padding-left: 1.6em;
+}
+
+.prose-dark li {
+  margin: 0.3em 0;
+  line-height: 1.6;
+}
+
+.prose-dark li::marker {
+  color: rgba(34, 211, 238, 0.4);
+}
+
+.prose-dark blockquote {
+  margin: 0.75em 0;
+  padding: 10px 0 10px 18px;
+  border-left: 2px solid;
+  border-image: linear-gradient(to bottom, var(--color-cyan), var(--color-violet)) 1;
+  color: rgba(255, 255, 255, 0.45);
+  font-style: italic;
+}
+
+.prose-dark a {
+  color: var(--color-cyan);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.2);
+  transition: all 0.2s;
+}
+
+.prose-dark a:hover {
+  color: #67e8f9;
+  border-bottom-color: rgba(34, 211, 238, 0.5);
+}
+
+.prose-dark hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  margin: 1.5em 0;
+}
+
+.prose-dark table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75em 0;
+  font-size: 0.83em;
+}
+
+.prose-dark th,
+.prose-dark td {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.prose-dark th {
+  background: rgba(34, 211, 238, 0.04);
+  font-weight: 600;
+  color: var(--color-text);
+  font-family: var(--font-display);
+}
+
+/* ==========================================================================
+   Message Actions
+   ========================================================================== */
+
+.msg-actions {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  margin-left: 2.75rem;
+}
+
+.msg-action-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 0.6875rem;
+  font-family: var(--font-body);
+  color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.msg-action-btn:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Tooltip */
+.msg-action-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.625rem;
+  font-family: var(--font-body);
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.msg-action-btn:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   Light Theme — Messages
+   ========================================================================== */
+
+/* --- Message bubbles --- */
+
+[data-theme="light"] .user-bubble {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.10));
+  border-color: rgba(139, 92, 246, 0.1);
+  color: var(--color-text);
+}
+
+[data-theme="light"] .bot-message {
+  color: rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="light"] .bot-avatar {
+  background: linear-gradient(135deg, rgba(8, 145, 178, 0.1), rgba(124, 58, 237, 0.1));
+  border-color: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .user-avatar {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.08));
+  border-color: rgba(0, 0, 0, 0.04);
+}
+
+/* --- Thinking Indicator (light) --- */
+
+[data-theme="light"] .thinking-ring {
+  border-color: rgba(8, 145, 178, 0.4);
+}
+
+[data-theme="light"] .thinking-ring:nth-child(2) {
+  border-color: rgba(124, 58, 237, 0.3);
+}
+
+[data-theme="light"] .thinking-sparkle {
+  filter: brightness(0.7) saturate(0.6);
+}
+
+[data-theme="light"] .thinking-container .bot-avatar {
+  animation-name: avatar-glow-light;
+}
+
+@keyframes avatar-glow-light {
+  from {
+    box-shadow: 0 0 4px rgba(8, 145, 178, 0.1);
+  }
+  to {
+    box-shadow: 0 0 8px rgba(8, 145, 178, 0.2), 0 0 16px rgba(124, 58, 237, 0.1);
+  }
+}
+
+/* --- Prose / Markdown --- */
+
+[data-theme="light"] .prose-dark h1,
+[data-theme="light"] .prose-dark h2,
+[data-theme="light"] .prose-dark h3,
+[data-theme="light"] .prose-dark h4,
+[data-theme="light"] .prose-dark h5,
+[data-theme="light"] .prose-dark h6 {
+  color: var(--color-text);
+}
+
+[data-theme="light"] .prose-dark strong {
+  color: var(--color-text);
+}
+
+[data-theme="light"] .prose-dark code {
+  background: rgba(8, 145, 178, 0.06);
+  border-color: rgba(8, 145, 178, 0.1);
+  color: var(--color-cyan);
+}
+
+[data-theme="light"] .prose-dark pre {
+  background: var(--color-surface-2);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .prose-dark pre::before {
+  background: linear-gradient(90deg, transparent, rgba(8, 145, 178, 0.15), rgba(124, 58, 237, 0.15), transparent);
+}
+
+[data-theme="light"] .prose-dark pre code {
+  color: #374151;
+}
+
+[data-theme="light"] .prose-dark li::marker {
+  color: rgba(8, 145, 178, 0.5);
+}
+
+[data-theme="light"] .prose-dark blockquote {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .prose-dark a {
+  color: var(--color-cyan);
+  border-bottom-color: rgba(8, 145, 178, 0.2);
+}
+
+[data-theme="light"] .prose-dark a:hover {
+  color: #06b6d4;
+  border-bottom-color: rgba(8, 145, 178, 0.5);
+}
+
+[data-theme="light"] .prose-dark hr {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.08), transparent);
+}
+
+[data-theme="light"] .prose-dark th,
+[data-theme="light"] .prose-dark td {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .prose-dark th {
+  background: rgba(8, 145, 178, 0.04);
+  color: var(--color-text);
+}
+
+/* --- Message actions --- */
+
+[data-theme="light"] .msg-action-btn {
+  color: rgba(0, 0, 0, 0.4);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .msg-action-btn:hover {
+  border-color: rgba(0, 0, 0, 0.15);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="light"] .msg-action-btn::after {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(30, 30, 30, 0.85);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* --- Dual Lens --- */
+
+[data-theme="light"] .dual-lens-card {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+[data-theme="light"] .dual-lens-tabs {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .dual-lens-tab {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .dual-lens-tab:hover {
+  color: rgba(0, 0, 0, 0.66);
+}
+
+[data-theme="light"] .dual-lens-tab.active {
+  color: rgba(8, 145, 178, 0.95);
+}
+
+[data-theme="light"] .dual-lens-section-title {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .dual-lens-list li,
+[data-theme="light"] .dual-lens-fact-text,
+[data-theme="light"] .dual-lens-claim-text,
+[data-theme="light"] .dual-lens-action-title,
+[data-theme="light"] .dual-lens-evidence-item {
+  color: rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="light"] .dual-lens-fact,
+[data-theme="light"] .dual-lens-claim {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .dual-lens-action-reason,
+[data-theme="light"] .dual-lens-empty,
+[data-theme="light"] .dual-lens-no-evidence {
+  color: rgba(0, 0, 0, 0.52);
+}
+
+[data-theme="light"] .dual-lens-query-snippet {
+  border-color: rgba(8, 145, 178, 0.25);
+  background: rgba(8, 145, 178, 0.06);
+  color: rgba(8, 145, 178, 0.92);
+}
