@@ -13,16 +13,6 @@ Built with FastAPI + AWS Bedrock (Claude) + Tableau Extensions API.
 ## Getting Started
 
 ```bash
-# Backend
-cd server && uv sync && uv run fastapi dev app/main.py --port 8000
-
-# Frontend
-cd chatbot-extension && python3 -m http.server 8080
-```
-
-Or use Docker:
-
-```bash
 docker compose up --build
 ```
 
